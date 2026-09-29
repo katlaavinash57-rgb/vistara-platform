@@ -18,18 +18,26 @@ import {
 } from 'react-icons/fi'
 
 export default function LandingPage({ onLogin }) {
-  const [activeModal, setActiveModal] = useState(null) // 'email' | 'phone' | 'admin' | null
+  const [activeModal, setActiveModal] = useState(null) // 'email' | 'phone' | 'email-otp' | 'google' | 'admin' | null
   const [authMode, setAuthMode] = useState('login') // 'login' | 'register'
   const [emailForm, setEmailForm] = useState({ name: '', email: '', password: '' })
   const [phoneNumber, setPhoneNumber] = useState('')
   const [otpCode, setOtpCode] = useState('')
   const [otpSent, setOtpSent] = useState(false)
+  const [phoneDebugOtp, setPhoneDebugOtp] = useState(null)
+  const [phoneName, setPhoneName] = useState('')
+
+  // Real Email OTP States
+  const [emailOtp, setEmailOtp] = useState('')
+  const [emailOtpEmail, setEmailOtpEmail] = useState('')
+  const [emailOtpName, setEmailOtpName] = useState('')
+  const [emailOtpSent, setEmailOtpSent] = useState(false)
+  const [emailDebugOtp, setEmailDebugOtp] = useState(null)
+
   const [adminKey, setAdminKey] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
-
   const [googleForm, setGoogleForm] = useState({ name: '', email: '' })
-  const [phoneName, setPhoneName] = useState('')
 
   // 1. One-Click Guest Mode (Registers unique real guest in MongoDB Atlas)
   const handleGuestLogin = async () => {
@@ -102,36 +110,101 @@ export default function LandingPage({ onLogin }) {
     setLoading(false)
   }
 
-  // 4. Real Phone OTP Login
-  const handleSendOTP = () => {
-    if (!phoneNumber || phoneNumber.length < 10) {
+  // 4. Real Phone OTP Login (with 5-minute TTL)
+  const handleSendOTP = async () => {
+    const cleanNumber = phoneNumber.replace(/\D/g, '')
+    if (!cleanNumber || cleanNumber.length < 10) {
       setError('Please enter a valid 10-digit mobile number')
       return
     }
     setError('')
-    setOtpSent(true)
-  }
-
-  const handleVerifyOTP = async () => {
-    if (otpCode === '123456' || otpCode.length === 6) {
-      setLoading(true)
-      try {
-        const res = await axios.post('/api/auth/phone', {
-          phoneNumber,
-          name: phoneName || `Student (${phoneNumber.slice(-4)})`
-        })
-        localStorage.setItem('token', res.data.token)
-        onLogin(res.data.user)
-      } catch (err) {
-        setError(err.response?.data?.message || 'Phone verification failed')
+    setLoading(true)
+    try {
+      const res = await axios.post('/api/auth/send-phone-otp', {
+        phoneNumber: cleanNumber.slice(-10)
+      })
+      setOtpSent(true)
+      if (res.data?.debugOtp) {
+        setPhoneDebugOtp(res.data.debugOtp)
       }
+    } catch (err) {
+      setError(err.response?.data?.message || 'Failed to send SMS OTP')
+    } finally {
       setLoading(false)
-    } else {
-      setError('Invalid OTP code. Enter 123456 to verify.')
     }
   }
 
-  // 5. Admin Secret Key Login
+  const handleVerifyOTP = async () => {
+    if (!otpCode || otpCode.trim().length !== 6) {
+      setError('Please enter the 6-digit OTP code')
+      return
+    }
+    setError('')
+    setLoading(true)
+    try {
+      const cleanNumber = phoneNumber.replace(/\D/g, '').slice(-10)
+      const res = await axios.post('/api/auth/verify-phone-otp', {
+        phoneNumber: cleanNumber,
+        otp: otpCode.trim(),
+        name: phoneName || `Student (${cleanNumber.slice(-4)})`
+      })
+      localStorage.setItem('token', res.data.token)
+      onLogin(res.data.user)
+    } catch (err) {
+      setError(err.response?.data?.message || 'Invalid or expired SMS OTP code')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  // 5. Real Email OTP Login / Register (with 5-minute TTL)
+  const handleSendEmailOTP = async (e) => {
+    if (e) e.preventDefault()
+    if (!emailOtpEmail || !emailOtpEmail.includes('@')) {
+      setError('Please enter a valid college or personal email address')
+      return
+    }
+    setError('')
+    setLoading(true)
+    try {
+      const res = await axios.post('/api/auth/send-email-otp', {
+        email: emailOtpEmail.trim()
+      })
+      setEmailOtpSent(true)
+      if (res.data?.debugOtp) {
+        setEmailDebugOtp(res.data.debugOtp)
+      }
+    } catch (err) {
+      setError(err.response?.data?.message || 'Failed to dispatch email verification code')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const handleVerifyEmailOTP = async (e) => {
+    if (e) e.preventDefault()
+    if (!emailOtp || emailOtp.trim().length !== 6) {
+      setError('Please enter the 6-digit verification code')
+      return
+    }
+    setError('')
+    setLoading(true)
+    try {
+      const res = await axios.post('/api/auth/verify-email-otp', {
+        email: emailOtpEmail.trim(),
+        otp: emailOtp.trim(),
+        name: emailOtpName || emailOtpEmail.split('@')[0]
+      })
+      localStorage.setItem('token', res.data.token)
+      onLogin(res.data.user)
+    } catch (err) {
+      setError(err.response?.data?.message || 'Invalid or expired email verification code')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  // 6. Admin Secret Key Login
   const handleAdminKeySubmit = async (e) => {
     e.preventDefault()
     if (adminKey.trim() === 'VISTARA-ADMIN-2026') {
@@ -352,7 +425,7 @@ export default function LandingPage({ onLogin }) {
 
             {/* 2. Continue with Phone Number */}
             <button
-              onClick={() => setActiveModal('phone')}
+              onClick={() => { setActiveModal('phone'); setError(''); }}
               className="w-full flex items-center justify-between bg-gray-800/80 hover:bg-gray-800 text-white font-semibold text-xs py-3 px-4 rounded-2xl border border-gray-700/80 transition group"
             >
               <div className="flex items-center gap-3">
@@ -367,14 +440,31 @@ export default function LandingPage({ onLogin }) {
               <FiArrowRight className="group-hover:translate-x-1 transition text-gray-500" />
             </button>
 
-            {/* 3. Continue with Email & Password */}
+            {/* 3. Continue with Email OTP */}
             <button
-              onClick={() => setActiveModal('email')}
+              onClick={() => { setActiveModal('email-otp'); setError(''); }}
+              className="w-full flex items-center justify-between bg-gray-800/80 hover:bg-gray-800 text-white font-semibold text-xs py-3 px-4 rounded-2xl border border-gray-700/80 transition group"
+            >
+              <div className="flex items-center gap-3">
+                <div className="w-5 h-5 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center justify-center">
+                  <FiMail size={12} />
+                </div>
+                <div className="text-left">
+                  <p className="text-xs font-bold">Continue with Email OTP</p>
+                  <p className="text-[10px] text-gray-400">Passwordless 6-digit code</p>
+                </div>
+              </div>
+              <FiArrowRight className="group-hover:translate-x-1 transition text-gray-500" />
+            </button>
+
+            {/* 4. Continue with Email & Password */}
+            <button
+              onClick={() => { setActiveModal('email'); setError(''); }}
               className="w-full flex items-center justify-between bg-gray-800/80 hover:bg-gray-800 text-white font-semibold text-xs py-3 px-4 rounded-2xl border border-gray-700/80 transition group"
             >
               <div className="flex items-center gap-3">
                 <div className="w-5 h-5 rounded-lg bg-purple-500/20 text-purple-400 flex items-center justify-center">
-                  <FiMail size={12} />
+                  <FiLock size={12} />
                 </div>
                 <span>Continue with Email & Password</span>
               </div>
@@ -422,7 +512,7 @@ export default function LandingPage({ onLogin }) {
       {/* Footer */}
       <footer className="w-full max-w-7xl mx-auto px-6 py-4 border-t border-gray-800/80 flex flex-col sm:flex-row items-center justify-between text-[11px] text-gray-500 z-10">
         <p>Keshav Memorial Engineering College (KMEC) · CSE B.Tech Major Project 2026-B-017</p>
-        <p>Developed by K. Sai Avinash · A. Jeetaj · V. Anil | Guide: Mrs. N. Malathi</p>
+        <p>Developed by K. Sai Avinash · A. Jeetaj · V. Anil</p>
       </footer>
 
       {/* MODAL: EMAIL LOGIN / REGISTER */}
@@ -584,7 +674,7 @@ export default function LandingPage({ onLogin }) {
               <h3 className="font-bold text-white text-sm flex items-center gap-2">
                 <FiPhone className="text-indigo-400" /> Phone OTP Verification
               </h3>
-              <button onClick={() => setActiveModal(null)} className="text-gray-400 hover:text-white">
+              <button onClick={() => { setActiveModal(null); setError(''); }} className="text-gray-400 hover:text-white">
                 <FiX size={18} />
               </button>
             </div>
@@ -614,45 +704,169 @@ export default function LandingPage({ onLogin }) {
                     <span className="bg-gray-800 border border-gray-700 rounded-xl px-3 py-2 text-gray-400 font-bold">+91</span>
                     <input
                       type="tel"
+                      maxLength={10}
                       placeholder="9876543210"
                       value={phoneNumber}
-                      onChange={(e) => setPhoneNumber(e.target.value)}
+                      onChange={(e) => setPhoneNumber(e.target.value.replace(/\D/g, ''))}
                       className="flex-1 bg-gray-800 border border-gray-700 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-indigo-500 font-mono"
                     />
                   </div>
                 </div>
                 <button
                   type="button"
+                  disabled={loading}
                   onClick={handleSendOTP}
-                  className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 rounded-xl transition shadow"
+                  className="w-full bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-bold py-2.5 rounded-xl transition shadow flex items-center justify-center gap-2"
                 >
-                  Send 6-Digit OTP
+                  <span>{loading ? 'Dispatching SMS...' : 'Send 6-Digit OTP'}</span>
+                  <FiArrowRight size={14} />
                 </button>
               </div>
             ) : (
               <div className="space-y-3">
-                <div className="p-3 rounded-xl bg-indigo-950/40 border border-indigo-500/20 text-indigo-300 text-[11px]">
-                  ✓ Demo OTP sent to +91 {phoneNumber}. <strong>Use code: 123456</strong>
-                </div>
+                {phoneDebugOtp ? (
+                  <div className="p-3 rounded-xl bg-indigo-950/40 border border-indigo-500/20 text-indigo-300 text-[11px]">
+                    ⚡ <strong>Live SMS OTP:</strong> <code className="bg-black/50 px-2 py-0.5 rounded text-white font-mono text-sm tracking-widest">{phoneDebugOtp}</code>
+                    <span className="text-[10px] text-indigo-400 block mt-0.5">(Valid for 5 minutes · Sent to +91 {phoneNumber})</span>
+                  </div>
+                ) : (
+                  <div className="p-3 rounded-xl bg-indigo-950/40 border border-indigo-500/20 text-indigo-300 text-[11px]">
+                    ✓ OTP code dispatched to +91 {phoneNumber}. Check your messages.
+                  </div>
+                )}
                 <div>
                   <label className="text-gray-300 block mb-1">Enter 6-Digit OTP</label>
                   <input
                     type="text"
                     maxLength={6}
-                    placeholder="123456"
+                    placeholder="Enter 6-digit OTP"
                     value={otpCode}
-                    onChange={(e) => setOtpCode(e.target.value)}
-                    className="w-full bg-gray-800 border border-gray-700 rounded-xl px-3 py-2 text-white text-center tracking-widest text-base font-bold focus:outline-none focus:border-indigo-500 font-mono"
+                    onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))}
+                    className="w-full bg-gray-800 border border-gray-700 rounded-xl px-3 py-2.5 text-white text-center tracking-[0.4em] text-lg font-bold focus:outline-none focus:border-indigo-500 font-mono"
                   />
+                  <div className="flex justify-between items-center text-[10px] text-gray-500 mt-1">
+                    <span>Sent to +91-{phoneNumber.slice(-4)}</span>
+                    <button
+                      type="button"
+                      onClick={() => setOtpSent(false)}
+                      className="text-indigo-400 hover:underline"
+                    >
+                      Change Number
+                    </button>
+                  </div>
                 </div>
                 <button
                   type="button"
+                  disabled={loading}
                   onClick={handleVerifyOTP}
-                  className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 rounded-xl transition shadow"
+                  className="w-full bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-bold py-2.5 rounded-xl transition shadow flex items-center justify-center gap-2"
                 >
-                  Verify & Enter Platform
+                  <span>{loading ? 'Verifying...' : 'Verify & Enter Platform'}</span>
+                  <FiCheckCircle size={14} />
                 </button>
               </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* MODAL: EMAIL OTP */}
+      {activeModal === 'email-otp' && (
+        <div className="fixed inset-0 bg-black/80 backdrop-blur-md z-50 flex items-center justify-center p-4">
+          <div className="bg-gray-900 border border-emerald-500/30 rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl relative text-xs">
+            <div className="flex items-center justify-between border-b border-gray-800 pb-3">
+              <h3 className="font-bold text-white text-sm flex items-center gap-2">
+                <FiMail className="text-emerald-400" /> Email OTP Verification
+              </h3>
+              <button onClick={() => { setActiveModal(null); setError(''); }} className="text-gray-400 hover:text-white">
+                <FiX size={18} />
+              </button>
+            </div>
+
+            {error && (
+              <div className="bg-red-500/10 border border-red-500/30 text-red-400 text-xs rounded-xl p-3">
+                {error}
+              </div>
+            )}
+
+            {!emailOtpSent ? (
+              <form onSubmit={handleSendEmailOTP} className="space-y-3">
+                <p className="text-gray-400">
+                  Passwordless login: receive a secure 6-digit verification code directly to your email.
+                </p>
+                <div>
+                  <label className="text-gray-300 block mb-1">Full Name (Optional for existing accounts)</label>
+                  <input
+                    type="text"
+                    placeholder="e.g. K. Sai Avinash"
+                    value={emailOtpName}
+                    onChange={(e) => setEmailOtpName(e.target.value)}
+                    className="w-full bg-gray-800 border border-gray-700 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-emerald-500 mb-2"
+                  />
+                </div>
+                <div>
+                  <label className="text-gray-300 block mb-1">College / Personal Email Address</label>
+                  <input
+                    type="email"
+                    required
+                    placeholder="student@kmec.edu or yourname@gmail.com"
+                    value={emailOtpEmail}
+                    onChange={(e) => setEmailOtpEmail(e.target.value)}
+                    className="w-full bg-gray-800 border border-gray-700 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-emerald-500 font-mono"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="w-full bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-bold py-2.5 rounded-xl transition shadow flex items-center justify-center gap-2"
+                >
+                  <span>{loading ? 'Dispatching Code...' : 'Send 6-Digit Email Code'}</span>
+                  <FiArrowRight size={14} />
+                </button>
+              </form>
+            ) : (
+              <form onSubmit={handleVerifyEmailOTP} className="space-y-3">
+                {emailDebugOtp ? (
+                  <div className="p-3 rounded-xl bg-emerald-950/40 border border-emerald-500/30 text-emerald-300 text-[11px]">
+                    ⚡ <strong>Live Email Code:</strong> <code className="bg-black/50 px-2 py-0.5 rounded text-white font-mono text-sm tracking-widest">{emailDebugOtp}</code>
+                    <span className="text-[10px] text-emerald-400 block mt-0.5">(Valid for 5 minutes · Sent to {emailOtpEmail})</span>
+                  </div>
+                ) : (
+                  <div className="p-3 rounded-xl bg-emerald-950/40 border border-emerald-500/30 text-emerald-300 text-[11px]">
+                    ✓ Secure verification code sent to <strong>{emailOtpEmail}</strong>.
+                  </div>
+                )}
+                <div>
+                  <label className="text-gray-300 block mb-1">Enter 6-Digit Verification Code</label>
+                  <input
+                    type="text"
+                    required
+                    maxLength={6}
+                    placeholder="Enter 6-digit OTP"
+                    value={emailOtp}
+                    onChange={(e) => setEmailOtp(e.target.value.replace(/\D/g, ''))}
+                    className="w-full bg-gray-800 border border-gray-700 rounded-xl px-3 py-2.5 text-white text-center tracking-[0.4em] text-lg font-bold focus:outline-none focus:border-emerald-500 font-mono"
+                  />
+                  <div className="flex justify-between items-center text-[10px] text-gray-500 mt-1">
+                    <span>Sent to {emailOtpEmail}</span>
+                    <button
+                      type="button"
+                      onClick={() => setEmailOtpSent(false)}
+                      className="text-emerald-400 hover:underline"
+                    >
+                      Change Email
+                    </button>
+                  </div>
+                </div>
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="w-full bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-bold py-2.5 rounded-xl transition shadow flex items-center justify-center gap-2"
+                >
+                  <span>{loading ? 'Verifying...' : 'Verify Code & Enter Platform'}</span>
+                  <FiCheckCircle size={14} />
+                </button>
+              </form>
             )}
           </div>
         </div>
@@ -679,7 +893,7 @@ export default function LandingPage({ onLogin }) {
 
             <form onSubmit={handleAdminKeySubmit} className="space-y-3">
               <p className="text-gray-400 leading-relaxed">
-                This area is strictly restricted to project authors (K. Sai Avinash, A. Jeetaj, V. Anil) and faculty guide Mrs. N. Malathi.
+                This area is strictly restricted to project authors (K. Sai Avinash, A. Jeetaj, V. Anil) for KMEC CSE 2026-B-017.
               </p>
               <div>
                 <label className="text-gray-300 block mb-1">Enter Secret Admin Master Key</label>

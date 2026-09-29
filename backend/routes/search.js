@@ -49,8 +49,7 @@ router.get('/', async (req, res) => {
       const sampleUsers = [
         { _id: 'u1', name: 'K. Sai Avinash', email: 'avinash@kmec.edu', role: 'admin', bio: 'Full-Stack Developer | Project Lead', skills: ['React.js', 'Node.js', 'Express.js', 'MongoDB'] },
         { _id: 'u2', name: 'A. Jeetaj', email: 'jeetaj@kmec.edu', role: 'student', bio: 'Backend Engineer | REST APIs', skills: ['Node.js', 'Express.js', 'JWT'] },
-        { _id: 'u3', name: 'V. Anil', email: 'anil@kmec.edu', role: 'student', bio: 'Database Architect | MongoDB', skills: ['MongoDB', 'Mongoose', 'System Design'] },
-        { _id: 'u4', name: 'Mrs. N. Malathi', email: 'malathi@kmec.edu', role: 'mentor', bio: 'Assistant Professor & Guide | KMEC CSE', skills: ['Machine Learning', 'Web Arch'] }
+        { _id: 'u3', name: 'V. Anil', email: 'anil@kmec.edu', role: 'student', bio: 'Database Architect | MongoDB', skills: ['MongoDB', 'Mongoose', 'System Design'] }
       ]
 
       const matchedUsers = sampleUsers.filter(u =>

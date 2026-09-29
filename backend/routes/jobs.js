@@ -1,6 +1,7 @@
 import express from 'express'
 import mongoose from 'mongoose'
 import Job from '../models/Job.js'
+import User from '../models/User.js'
 import { protect } from '../middleware/auth.js'
 
 const router = express.Router()
@@ -89,6 +90,16 @@ router.post('/create', protect, async (req, res) => {
     const { title, company, location, type, salary, skillsRequired, description } = req.body
     if (!title || !company || !description) {
       return res.status(400).json({ message: 'Title, company, and description are required' })
+    }
+
+    if (mongoose.connection.readyState === 1) {
+      const currentUser = await User.findById(req.userId)
+      if (currentUser && !currentUser.isKycVerified) {
+        return res.status(403).json({
+          message: 'Government Identity Verification (Aadhaar or PAN Card) is required to post jobs on VISTARA.',
+          needsKyc: true
+        })
+      }
     }
 
     const skills = Array.isArray(skillsRequired)

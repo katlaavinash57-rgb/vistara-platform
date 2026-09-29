@@ -26,6 +26,9 @@ const userSchema = new mongoose.Schema({
   achievements: [String],
   connections: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
   resumeUrl: { type: String, default: '' },
+  isKycVerified: { type: Boolean, default: false },
+  kycType: { type: String, default: '' }, // 'Aadhaar' | 'PAN'
+  kycIdMasked: { type: String, default: '' },
 }, { timestamps: true })
 
 export default mongoose.model('User', userSchema)

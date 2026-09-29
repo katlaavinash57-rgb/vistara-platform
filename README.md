@@ -3,7 +3,6 @@
 **College:** Keshav Memorial Engineering College (KMEC), Osmania University  
 **Department:** CSE, B.Tech 2026  
 **Project ID:** 2026-B-017  
-**Guide:** Mrs. N. MALATHI  
 
 ---
 

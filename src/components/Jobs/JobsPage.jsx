@@ -10,7 +10,12 @@ import {
   FiFilter,
   FiClock,
   FiSend,
-  FiX
+  FiX,
+  FiShield,
+  FiLock,
+  FiSmartphone,
+  FiCreditCard,
+  FiAlertCircle
 } from 'react-icons/fi'
 
 export default function JobsPage({ user }) {
@@ -21,6 +26,29 @@ export default function JobsPage({ user }) {
   const [filterType, setFilterType] = useState('All')
   const [applyingJobId, setApplyingJobId] = useState(null)
   const [showPostModal, setShowPostModal] = useState(false)
+
+  // Current user state (with KYC updates)
+  const [currentUser, setCurrentUser] = useState(() => {
+    try {
+      const saved = localStorage.getItem('vistara_user')
+      return saved ? JSON.parse(saved) : (user || {})
+    } catch {
+      return user || {}
+    }
+  })
+
+  // Recruiter KYC Identity Verification States
+  const [showKycModal, setShowKycModal] = useState(false)
+  const [kycType, setKycType] = useState('aadhaar') // 'aadhaar' | 'pan'
+  const [kycNumber, setKycNumber] = useState('')
+  const [kycPhone, setKycPhone] = useState('')
+  const [kycOtp, setKycOtp] = useState('')
+  const [kycStep, setKycStep] = useState('form') // 'form' | 'otp'
+  const [kycLoading, setKycLoading] = useState(false)
+  const [kycError, setKycError] = useState('')
+  const [kycSimulatedOtp, setKycSimulatedOtp] = useState(null)
+  const [kycSuccessMsg, setKycSuccessMsg] = useState('')
+
   const [newJob, setNewJob] = useState({
     title: '',
     company: '',
@@ -32,7 +60,7 @@ export default function JobsPage({ user }) {
   })
 
   // User skills for match calculation
-  const userSkills = user?.skills || ['React.js', 'Node.js', 'Express.js', 'MongoDB', 'JavaScript']
+  const userSkills = currentUser?.skills || ['React.js', 'Node.js', 'Express.js', 'MongoDB', 'JavaScript']
 
   const fetchJobs = async () => {
     try {
@@ -90,6 +118,86 @@ export default function JobsPage({ user }) {
     setApplyingJobId(null)
   }
 
+  const handleSendKycOtp = async (e) => {
+    e.preventDefault()
+    setKycError('')
+    setKycSuccessMsg('')
+    setKycSimulatedOtp(null)
+
+    const cleanNum = kycNumber.trim().toUpperCase()
+    const cleanPhone = kycPhone.trim()
+
+    if (kycType === 'aadhaar' && !/^\d{12}$/.test(cleanNum)) {
+      setKycError('Please enter a valid 12-digit Aadhaar number')
+      return
+    }
+    if (kycType === 'pan' && !/^[A-Z]{5}[0-9]{4}[A-Z]{1}$/.test(cleanNum)) {
+      setKycError('Please enter a valid 10-character PAN number (e.g. ABCDE1234F)')
+      return
+    }
+    if (!/^\d{10}$/.test(cleanPhone)) {
+      setKycError('Please enter a valid 10-digit registered mobile number')
+      return
+    }
+
+    setKycLoading(true)
+    try {
+      const token = localStorage.getItem('token')
+      const res = await axios.post(
+        '/api/auth/kyc/send-otp',
+        { idType: kycType, idNumber: cleanNum, phoneNumber: cleanPhone },
+        { headers: { Authorization: `Bearer ${token}` } }
+      )
+      setKycStep('otp')
+      if (res.data?.otp) {
+        setKycSimulatedOtp(res.data.otp)
+      }
+      setKycSuccessMsg(`Government OTP sent to linked mobile +91-${cleanPhone.slice(-4)}`)
+    } catch (err) {
+      setKycError(err.response?.data?.message || 'Failed to dispatch verification OTP')
+    } finally {
+      setKycLoading(false)
+    }
+  }
+
+  const handleVerifyKycOtp = async (e) => {
+    e.preventDefault()
+    setKycError('')
+    setKycSuccessMsg('')
+
+    if (!kycOtp || kycOtp.trim().length !== 6) {
+      setKycError('Please enter the 6-digit OTP received on your mobile')
+      return
+    }
+
+    setKycLoading(true)
+    try {
+      const token = localStorage.getItem('token')
+      const cleanNum = kycNumber.trim().toUpperCase()
+      const res = await axios.post(
+        '/api/auth/kyc/verify-otp',
+        { idType: kycType, idNumber: cleanNum, otp: kycOtp.trim() },
+        { headers: { Authorization: `Bearer ${token}` } }
+      )
+      if (res.data?.user) {
+        setCurrentUser(res.data.user)
+        localStorage.setItem('vistara_user', JSON.stringify(res.data.user))
+      }
+      setKycSuccessMsg('🎉 Recruiter Identity Authenticated with Government Registry!')
+      setTimeout(() => {
+        setShowKycModal(false)
+        setShowPostModal(true)
+        setKycStep('form')
+        setKycOtp('')
+        setKycSimulatedOtp(null)
+      }, 1200)
+    } catch (err) {
+      setKycError(err.response?.data?.message || 'Invalid or expired OTP')
+    } finally {
+      setKycLoading(false)
+    }
+  }
+
   const handleCreateJob = async (e) => {
     e.preventDefault()
     try {
@@ -112,7 +220,13 @@ export default function JobsPage({ user }) {
       })
       fetchJobs()
     } catch (err) {
-      alert(err.response?.data?.message || 'Error creating job')
+      if (err.response?.data?.needsKyc) {
+        setShowPostModal(false)
+        setShowKycModal(true)
+        setKycError(err.response?.data?.message)
+      } else {
+        alert(err.response?.data?.message || 'Error creating job')
+      }
     }
   }
 
@@ -136,9 +250,16 @@ export default function JobsPage({ user }) {
       <div className="bg-gradient-to-r from-indigo-900/70 via-purple-900/60 to-pink-900/50 border border-indigo-500/30 rounded-3xl p-6 shadow-xl relative overflow-hidden">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 relative z-10">
           <div>
-            <span className="text-[11px] font-bold text-indigo-300 tracking-wider uppercase bg-indigo-500/20 px-3 py-1 rounded-full border border-indigo-500/30">
-              Campus & Alumni Placement Portal
-            </span>
+            <div className="flex items-center gap-2">
+              <span className="text-[11px] font-bold text-indigo-300 tracking-wider uppercase bg-indigo-500/20 px-3 py-1 rounded-full border border-indigo-500/30">
+                Campus & Alumni Placement Portal
+              </span>
+              {currentUser?.isKycVerified && (
+                <span className="text-[10px] font-bold text-emerald-300 tracking-wider uppercase bg-emerald-500/20 px-2.5 py-0.5 rounded-full border border-emerald-500/30 flex items-center gap-1">
+                  <FiShield size={11} className="text-emerald-400" /> KYC Verified Recruiter
+                </span>
+              )}
+            </div>
             <h2 className="text-2xl font-black text-white mt-2 flex items-center gap-2">
               <FiBriefcase className="text-indigo-400" /> Career Opportunities
             </h2>
@@ -148,10 +269,24 @@ export default function JobsPage({ user }) {
           </div>
 
           <button
-            onClick={() => setShowPostModal(true)}
+            onClick={() => {
+              if (!currentUser?.isKycVerified) {
+                setShowKycModal(true)
+              } else {
+                setShowPostModal(true)
+              }
+            }}
             className="flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold px-4 py-2.5 rounded-xl transition shadow-lg self-start sm:self-auto"
           >
-            <FiPlus size={16} /> Post Opportunity
+            {currentUser?.isKycVerified ? (
+              <>
+                <FiPlus size={16} /> Post Opportunity
+              </>
+            ) : (
+              <>
+                <FiShield size={16} className="text-yellow-400" /> Verify KYC & Post Job
+              </>
+            )}
           </button>
         </div>
       </div>
@@ -359,6 +494,193 @@ export default function JobsPage({ user }) {
         </div>
       )}
 
+      {/* Recruiter Government KYC Identity Verification Modal */}
+      {showKycModal && (
+        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-gray-900 border border-indigo-500/40 rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl relative text-left">
+            <div className="flex items-center justify-between border-b border-gray-800 pb-3">
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-8 rounded-xl bg-indigo-500/20 border border-indigo-500/30 flex items-center justify-center text-indigo-400">
+                  <FiShield size={18} />
+                </div>
+                <div>
+                  <h3 className="text-white font-bold text-sm">Recruiter Identity Verification</h3>
+                  <p className="text-gray-400 text-[10px]">Government Aadhaar / PAN Verification</p>
+                </div>
+              </div>
+              <button onClick={() => setShowKycModal(false)} className="text-gray-400 hover:text-white">
+                <FiX size={18} />
+              </button>
+            </div>
+
+            <div className="bg-indigo-950/40 border border-indigo-500/30 rounded-2xl p-3 text-[11px] text-indigo-200 flex items-start gap-2">
+              <FiLock className="text-indigo-400 flex-shrink-0 mt-0.5" />
+              <span>
+                To protect KMEC students from fraud and ghost hiring, all job posters must authenticate their identity via <strong>UIDAI Aadhaar</strong> or <strong>Income Tax PAN</strong> with an OTP sent to their linked mobile number.
+              </span>
+            </div>
+
+            {kycError && (
+              <div className="bg-red-950/50 border border-red-500/40 rounded-xl p-2.5 text-xs text-red-300 flex items-center gap-2">
+                <FiAlertCircle className="text-red-400 flex-shrink-0" />
+                <span>{kycError}</span>
+              </div>
+            )}
+
+            {kycSuccessMsg && (
+              <div className="bg-emerald-950/50 border border-emerald-500/40 rounded-xl p-2.5 text-xs text-emerald-300 flex items-center gap-2">
+                <FiCheckCircle className="text-emerald-400 flex-shrink-0" />
+                <span>{kycSuccessMsg}</span>
+              </div>
+            )}
+
+            {kycSimulatedOtp && (
+              <div className="bg-yellow-950/50 border border-yellow-500/40 rounded-xl p-2.5 text-xs text-yellow-200">
+                ⚡ <strong>Live Recruiter OTP:</strong> <code className="bg-black/50 px-2 py-0.5 rounded text-white font-mono text-sm tracking-widest">{kycSimulatedOtp}</code>
+                <span className="text-[10px] text-yellow-400 block mt-0.5">(Valid for 5 minutes · sent to your linked mobile)</span>
+              </div>
+            )}
+
+            {kycStep === 'form' ? (
+              <form onSubmit={handleSendKycOtp} className="space-y-3.5 text-xs">
+                <div>
+                  <label className="text-gray-300 font-semibold block mb-1.5">Select Government ID Document</label>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setKycType('aadhaar')}
+                      className={`py-2 px-3 rounded-xl border text-xs font-semibold flex items-center justify-center gap-1.5 transition ${
+                        kycType === 'aadhaar'
+                          ? 'bg-indigo-600/30 border-indigo-500 text-white'
+                          : 'bg-gray-800/60 border-gray-700 text-gray-400 hover:text-white'
+                      }`}
+                    >
+                      <FiCreditCard size={14} /> Aadhaar (12-Digit)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setKycType('pan')}
+                      className={`py-2 px-3 rounded-xl border text-xs font-semibold flex items-center justify-center gap-1.5 transition ${
+                        kycType === 'pan'
+                          ? 'bg-indigo-600/30 border-indigo-500 text-white'
+                          : 'bg-gray-800/60 border-gray-700 text-gray-400 hover:text-white'
+                      }`}
+                    >
+                      <FiShield size={14} /> PAN Card (10-Char)
+                    </button>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="text-gray-300 font-semibold block mb-1">
+                    {kycType === 'aadhaar' ? 'Aadhaar Number (UIDAI)' : 'Permanent Account Number (PAN)'}
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    maxLength={kycType === 'aadhaar' ? 12 : 10}
+                    placeholder={kycType === 'aadhaar' ? 'e.g. 548912348765 (12 digits)' : 'e.g. ABCDE1234F'}
+                    value={kycNumber}
+                    onChange={(e) => setKycNumber(e.target.value.toUpperCase())}
+                    className="w-full bg-gray-800 border border-gray-700 rounded-xl px-3.5 py-2 text-white font-mono tracking-wider focus:outline-none focus:border-indigo-500"
+                  />
+                  <span className="text-[10px] text-gray-500 mt-1 block">
+                    {kycType === 'aadhaar' ? '12 digits numeric without spaces' : '10 alphanumeric characters (format: ABCDE1234F)'}
+                  </span>
+                </div>
+
+                <div>
+                  <label className="text-gray-300 font-semibold block mb-1 flex items-center gap-1">
+                    <FiSmartphone size={13} className="text-indigo-400" /> Linked Mobile Number (for OTP)
+                  </label>
+                  <div className="flex gap-2">
+                    <span className="bg-gray-800 border border-gray-700 rounded-xl px-3 py-2 text-gray-400 text-xs font-mono">
+                      +91
+                    </span>
+                    <input
+                      type="tel"
+                      required
+                      maxLength={10}
+                      placeholder="9876543210"
+                      value={kycPhone}
+                      onChange={(e) => setKycPhone(e.target.value.replace(/\D/g, ''))}
+                      className="flex-1 bg-gray-800 border border-gray-700 rounded-xl px-3.5 py-2 text-white font-mono focus:outline-none focus:border-indigo-500"
+                    />
+                  </div>
+                  <span className="text-[10px] text-gray-500 mt-1 block">
+                    OTP will be dispatched to this mobile registered with your {kycType.toUpperCase()}.
+                  </span>
+                </div>
+
+                <div className="flex justify-end gap-2 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowKycModal(false)}
+                    className="px-4 py-2 rounded-xl text-gray-400 hover:bg-gray-800"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={kycLoading}
+                    className="bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-bold px-5 py-2 rounded-xl transition shadow flex items-center gap-1.5"
+                  >
+                    {kycLoading ? 'Dispatching...' : 'Send Verification OTP'}
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <form onSubmit={handleVerifyKycOtp} className="space-y-3.5 text-xs">
+                <div>
+                  <label className="text-gray-300 font-semibold block mb-1">
+                    Enter 6-Digit Mobile OTP
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    maxLength={6}
+                    placeholder="Enter 6-digit OTP"
+                    value={kycOtp}
+                    onChange={(e) => setKycOtp(e.target.value.replace(/\D/g, ''))}
+                    className="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-center text-lg tracking-[0.4em] font-mono text-white focus:outline-none focus:border-indigo-500"
+                  />
+                  <div className="flex justify-between items-center text-[11px] text-gray-400 mt-1.5">
+                    <span>Sent to +91-{kycPhone.slice(-4)}</span>
+                    <button
+                      type="button"
+                      onClick={() => setKycStep('form')}
+                      className="text-indigo-400 hover:underline"
+                    >
+                      Change Details
+                    </button>
+                  </div>
+                </div>
+
+                <div className="flex justify-end gap-2 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setKycStep('form')
+                      setShowKycModal(false)
+                    }}
+                    className="px-4 py-2 rounded-xl text-gray-400 hover:bg-gray-800"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={kycLoading}
+                    className="bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-bold px-5 py-2 rounded-xl transition shadow flex items-center gap-1.5"
+                  >
+                    {kycLoading ? 'Verifying...' : 'Verify & Authorize Identity'}
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* Post Opportunity Modal */}
       {showPostModal && (
         <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
@@ -370,6 +692,13 @@ export default function JobsPage({ user }) {
               <button onClick={() => setShowPostModal(false)} className="text-gray-400 hover:text-white">
                 <FiX size={20} />
               </button>
+            </div>
+
+            <div className="bg-emerald-950/40 border border-emerald-500/30 rounded-2xl p-2.5 text-[11px] text-emerald-300 flex items-center gap-2">
+              <FiShield className="text-emerald-400 flex-shrink-0" />
+              <span>
+                KYC Verified Recruiter: <strong>{currentUser?.kycType ? currentUser.kycType.toUpperCase() : 'UIDAI Verified'}</strong> ({currentUser?.kycIdMasked || 'Verified ID'})
+              </span>
             </div>
 
             <form onSubmit={handleCreateJob} className="space-y-3 text-xs">

@@ -87,13 +87,7 @@ router.get('/discover', protect, async (req, res) => {
       const users = await User.find({ _id: { $ne: req.userId } }).select('-password')
       return res.json(users)
     } else {
-      const samplePeople = [
-        { _id: 'rec_1', name: 'Mrs. N. Malathi', email: 'malathi@kmec.edu', bio: 'Assistant Professor & Guide | KMEC CSE', skills: ['Machine Learning', 'Web Arch'] },
-        { _id: 'rec_2', name: 'A. Jeetaj', email: 'jeetaj@kmec.edu', bio: 'Full-Stack Developer | Express & API Expert', skills: ['Node.js', 'Express', 'JWT'] },
-        { _id: 'rec_3', name: 'V. Anil', email: 'anil@kmec.edu', bio: 'Database Architect | MongoDB Specialist', skills: ['MongoDB', 'Mongoose', 'System Design'] },
-        { _id: 'rec_4', name: 'Rohit Sharma', email: 'rohit@kmec.edu', bio: 'B.Tech CSE 2026 | Cloud Computing Enthusiast', skills: ['AWS', 'Docker'] }
-      ]
-      return res.json(samplePeople)
+      return res.json([])
     }
   } catch (err) {
     res.status(500).json({ message: 'Server error' })

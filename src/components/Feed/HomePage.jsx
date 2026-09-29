@@ -435,8 +435,7 @@ export default function HomePage({ user, onLogout }) {
           {/* Academic Footer Credits */}
           <div className="p-4 rounded-3xl bg-[#0E0F17] border border-gray-800/80 text-[10px] text-gray-500 space-y-1 text-center">
             <p className="font-bold text-gray-400 uppercase tracking-wider">KMEC CSE Major Project 2026-B-017</p>
-            <p>K. Sai Avinash · A. Jeetaj · V. Anil</p>
-            <p>Under Guidance of Mrs. N. Malathi</p>
+            <p>Developed by: K. Sai Avinash · A. Jeetaj · V. Anil</p>
           </div>
 
         </aside>
