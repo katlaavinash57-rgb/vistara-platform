@@ -25,6 +25,7 @@ export default function LandingPage({ onLogin }) {
   const [otpCode, setOtpCode] = useState('')
   const [otpSent, setOtpSent] = useState(false)
   const [phoneDebugOtp, setPhoneDebugOtp] = useState(null)
+  const [phoneWhatsappUrl, setPhoneWhatsappUrl] = useState(null)
   const [phoneName, setPhoneName] = useState('')
 
   // Real Email OTP States
@@ -127,8 +128,38 @@ export default function LandingPage({ onLogin }) {
       if (res.data?.debugOtp) {
         setPhoneDebugOtp(res.data.debugOtp)
       }
+      if (res.data?.whatsappUrl) {
+        setPhoneWhatsappUrl(res.data.whatsappUrl)
+      }
     } catch (err) {
       setError(err.response?.data?.message || 'Failed to send SMS OTP')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const handleSendWhatsAppOTP = async () => {
+    const cleanNumber = phoneNumber.replace(/\D/g, '')
+    if (!cleanNumber || cleanNumber.length < 10) {
+      setError('Please enter a valid 10-digit mobile number')
+      return
+    }
+    setError('')
+    setLoading(true)
+    try {
+      const res = await axios.post('/api/auth/send-whatsapp-otp', {
+        phoneNumber: cleanNumber.slice(-10)
+      })
+      setOtpSent(true)
+      if (res.data?.debugOtp) {
+        setPhoneDebugOtp(res.data.debugOtp)
+      }
+      if (res.data?.whatsappUrl) {
+        setPhoneWhatsappUrl(res.data.whatsappUrl)
+        window.open(res.data.whatsappUrl, '_blank')
+      }
+    } catch (err) {
+      setError(err.response?.data?.message || 'Failed to dispatch WhatsApp OTP')
     } finally {
       setLoading(false)
     }
@@ -712,21 +743,41 @@ export default function LandingPage({ onLogin }) {
                     />
                   </div>
                 </div>
-                <button
-                  type="button"
-                  disabled={loading}
-                  onClick={handleSendOTP}
-                  className="w-full bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-bold py-2.5 rounded-xl transition shadow flex items-center justify-center gap-2"
-                >
-                  <span>{loading ? 'Dispatching SMS...' : 'Send 6-Digit OTP'}</span>
-                  <FiArrowRight size={14} />
-                </button>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+                  <button
+                    type="button"
+                    disabled={loading}
+                    onClick={handleSendWhatsAppOTP}
+                    className="w-full bg-[#25D366] hover:bg-[#1ebd5b] disabled:opacity-50 text-white font-bold py-2.5 px-3 rounded-xl transition shadow flex items-center justify-center gap-1.5"
+                  >
+                    <span>📲 Send via WhatsApp</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={loading}
+                    onClick={handleSendOTP}
+                    className="w-full bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-bold py-2.5 px-3 rounded-xl transition shadow flex items-center justify-center gap-1.5"
+                  >
+                    <span>💬 Send via SMS</span>
+                  </button>
+                </div>
               </div>
             ) : (
               <div className="space-y-3">
+                {phoneWhatsappUrl && (
+                  <a
+                    href={phoneWhatsappUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-full bg-[#25D366] hover:bg-[#1ebd5b] text-white font-bold py-2 px-3 rounded-xl transition shadow flex items-center justify-center gap-2 text-center"
+                  >
+                    <span>📲 Tap to View Code in WhatsApp</span>
+                    <FiArrowRight size={14} />
+                  </a>
+                )}
                 {phoneDebugOtp ? (
                   <div className="p-3 rounded-xl bg-indigo-950/40 border border-indigo-500/20 text-indigo-300 text-[11px]">
-                    ⚡ <strong>Live SMS OTP:</strong> <code className="bg-black/50 px-2 py-0.5 rounded text-white font-mono text-sm tracking-widest">{phoneDebugOtp}</code>
+                    ⚡ <strong>Live OTP Code:</strong> <code className="bg-black/50 px-2 py-0.5 rounded text-white font-mono text-sm tracking-widest">{phoneDebugOtp}</code>
                     <span className="text-[10px] text-indigo-400 block mt-0.5">(Valid for 5 minutes · Sent to +91 {phoneNumber})</span>
                   </div>
                 ) : (

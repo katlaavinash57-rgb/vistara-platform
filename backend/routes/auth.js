@@ -3,6 +3,7 @@ import bcrypt from 'bcryptjs'
 import jwt from 'jsonwebtoken'
 import mongoose from 'mongoose'
 import axios from 'axios'
+import nodemailer from 'nodemailer'
 import User from '../models/User.js'
 
 const router = express.Router()
@@ -11,6 +12,59 @@ const router = express.Router()
 const emailOtpStore = new Map() // email -> { otp, expiresAt }
 const phoneOtpStore = new Map() // phoneNumber -> { otp, expiresAt }
 const kycOtpStore = new Map()   // phoneNumber -> { otp, idType, idNumber, expiresAt }
+
+// Helper to construct instant 1-Click WhatsApp Direct Verification Link
+const buildWhatsAppUrl = (phoneNumber, otp) => {
+  const cleanNumber = phoneNumber.replace(/\D/g, '').slice(-10)
+  const message = `🔐 *VISTARA Security Code*\n\nYour One-Time Authentication Code is: *${otp}*\n\nValid for 5 minutes. Do not share this code.\n\n— KMEC VISTARA Security Team`
+  return `https://api.whatsapp.com/send?phone=91${cleanNumber}&text=${encodeURIComponent(message)}`
+}
+
+// Helper to send real emails via Nodemailer (Gmail SMTP or custom SMTP)
+const dispatchEmailOtp = async (email, otp) => {
+  const emailUser = process.env.EMAIL_USER || process.env.GMAIL_USER
+  const emailPass = process.env.EMAIL_PASS || process.env.GMAIL_APP_PASSWORD
+
+  if (emailUser && emailPass) {
+    try {
+      const transporter = nodemailer.createTransport({
+        service: 'gmail',
+        auth: {
+          user: emailUser,
+          pass: emailPass
+        }
+      })
+
+      const info = await transporter.sendMail({
+        from: `"VISTARA Security" <${emailUser}>`,
+        to: email,
+        subject: `Your VISTARA Verification Code: ${otp}`,
+        text: `Your VISTARA verification code is: ${otp}. It is valid for 5 minutes.`,
+        html: `
+          <div style="font-family: Arial, sans-serif; background-color: #0b0f19; padding: 30px; border-radius: 16px; color: #f8fafc; max-width: 500px; margin: 0 auto; border: 1px solid #334155;">
+            <div style="text-align: center; margin-bottom: 20px;">
+              <h1 style="color: #6366f1; margin: 0; font-size: 26px;">VISTARA</h1>
+              <p style="color: #94a3b8; font-size: 12px; margin-top: 4px;">Keshav Memorial Engineering College</p>
+            </div>
+            <div style="background-color: #1e293b; border-radius: 12px; padding: 20px; text-align: center; margin: 20px 0; border: 1px solid #475569;">
+              <p style="color: #cbd5e1; font-size: 14px; margin: 0 0 10px 0;">Your One-Time Authentication Code</p>
+              <div style="font-size: 38px; font-weight: 800; letter-spacing: 8px; color: #38bdf8; font-family: monospace;">${otp}</div>
+              <p style="color: #64748b; font-size: 11px; margin-top: 10px;">Expires in 5 minutes. Do not disclose this code.</p>
+            </div>
+            <p style="color: #64748b; font-size: 11px; text-align: center; margin: 0;">This email was sent automatically by the VISTARA security gateway for KMEC students & recruiters.</p>
+          </div>
+        `
+      })
+      console.log(`📧 [Nodemailer] Real email dispatched to ${email}: ${info.messageId}`)
+      return { delivered: true, messageId: info.messageId }
+    } catch (err) {
+      console.error('⚠️ Nodemailer delivery error:', err.message)
+      return { delivered: false, error: err.message }
+    }
+  }
+
+  return { delivered: false, reason: 'no_smtp_configured' }
+}
 
 // Helper to dispatch physical SMS to cellular phone via SMS Gateways (Fast2SMS / Twilio)
 const dispatchCellularSms = async (phoneNumber, otp) => {
@@ -255,10 +309,15 @@ router.post('/send-email-otp', async (req, res) => {
     console.log(`🔑 Verification Code: ${generatedOtp} (Expires in 5 mins)`)
     console.log(`========================================\n`)
 
+    const emailResult = await dispatchEmailOtp(email.toLowerCase(), generatedOtp)
+
     return res.json({
       success: true,
-      message: `Verification code sent to ${email}`,
-      debugOtp: generatedOtp // Provided for instant demo/testing while keeping real generation
+      message: emailResult.delivered
+        ? `Verification code delivered directly to ${email}`
+        : `Verification code generated for ${email}`,
+      debugOtp: generatedOtp,
+      delivered: emailResult.delivered
     })
   } catch (err) {
     console.error('Email OTP send error:', err)
@@ -344,18 +403,54 @@ router.post('/send-phone-otp', async (req, res) => {
     console.log(`========================================\n`)
 
     const smsResult = await dispatchCellularSms(cleanNumber, generatedOtp)
+    const whatsappUrl = buildWhatsAppUrl(cleanNumber, generatedOtp)
 
     return res.json({
       success: true,
       message: smsResult.delivered
         ? `SMS OTP dispatched via ${smsResult.gateway} directly to +91 ${cleanNumber}`
-        : `SMS OTP generated for +91 ${cleanNumber}`,
+        : `SMS & WhatsApp OTP generated for +91 ${cleanNumber}`,
       debugOtp: generatedOtp,
-      gateway: smsResult.gateway
+      gateway: smsResult.gateway,
+      whatsappUrl
     })
   } catch (err) {
     console.error('Phone OTP send error:', err)
     res.status(500).json({ message: 'Failed to send SMS OTP' })
+  }
+})
+
+// 5b. Direct WhatsApp OTP Delivery
+router.post('/send-whatsapp-otp', async (req, res) => {
+  try {
+    const { phoneNumber } = req.body
+    if (!phoneNumber || phoneNumber.length < 10) {
+      return res.status(400).json({ message: 'Valid 10-digit mobile number required' })
+    }
+
+    const cleanNumber = phoneNumber.replace(/\D/g, '').slice(-10)
+    const generatedOtp = Math.floor(100000 + Math.random() * 900000).toString()
+    const expiresAt = Date.now() + 5 * 60 * 1000
+
+    phoneOtpStore.set(cleanNumber, { otp: generatedOtp, expiresAt })
+
+    const whatsappUrl = buildWhatsAppUrl(cleanNumber, generatedOtp)
+
+    console.log(`\n========================================`)
+    console.log(`📲 [WHATSAPP OTP] To: +91 ${cleanNumber}`)
+    console.log(`🔑 Verification Code: ${generatedOtp} (Expires in 5 mins)`)
+    console.log(`🔗 WhatsApp Link: ${whatsappUrl}`)
+    console.log(`========================================\n`)
+
+    return res.json({
+      success: true,
+      message: `WhatsApp verification ready for +91 ${cleanNumber}`,
+      debugOtp: generatedOtp,
+      whatsappUrl
+    })
+  } catch (err) {
+    console.error('WhatsApp OTP send error:', err)
+    res.status(500).json({ message: 'Failed to generate WhatsApp OTP' })
   }
 })
 
@@ -459,14 +554,16 @@ router.post('/kyc/send-otp', async (req, res) => {
     console.log(`========================================\n`)
 
     const smsResult = await dispatchCellularSms(cleanNumber, generatedOtp)
+    const whatsappUrl = buildWhatsAppUrl(cleanNumber, generatedOtp)
 
     return res.json({
       success: true,
       message: smsResult.delivered
         ? `Official OTP sent via ${smsResult.gateway} directly to +91 ${cleanNumber}`
-        : `Official OTP sent to mobile registered with your ${idType}`,
+        : `Official OTP ready for mobile registered with your ${idType}`,
       debugOtp: generatedOtp,
-      gateway: smsResult.gateway
+      gateway: smsResult.gateway,
+      whatsappUrl
     })
   } catch (err) {
     console.error('KYC OTP error:', err)

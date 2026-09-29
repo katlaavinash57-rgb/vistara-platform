@@ -47,6 +47,7 @@ export default function JobsPage({ user }) {
   const [kycLoading, setKycLoading] = useState(false)
   const [kycError, setKycError] = useState('')
   const [kycSimulatedOtp, setKycSimulatedOtp] = useState(null)
+  const [kycWhatsappUrl, setKycWhatsappUrl] = useState(null)
   const [kycSuccessMsg, setKycSuccessMsg] = useState('')
 
   const [newJob, setNewJob] = useState({
@@ -151,6 +152,9 @@ export default function JobsPage({ user }) {
       setKycStep('otp')
       if (res.data?.otp) {
         setKycSimulatedOtp(res.data.otp)
+      }
+      if (res.data?.whatsappUrl) {
+        setKycWhatsappUrl(res.data.whatsappUrl)
       }
       setKycSuccessMsg(`Government OTP sent to linked mobile +91-${cleanPhone.slice(-4)}`)
     } catch (err) {
@@ -631,6 +635,16 @@ export default function JobsPage({ user }) {
               </form>
             ) : (
               <form onSubmit={handleVerifyKycOtp} className="space-y-3.5 text-xs">
+                {kycWhatsappUrl && (
+                  <a
+                    href={kycWhatsappUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-full bg-[#25D366] hover:bg-[#1ebd5b] text-white font-bold py-2 px-3 rounded-xl transition shadow flex items-center justify-center gap-1.5 text-center text-xs"
+                  >
+                    <span>📲 Tap to View KYC Code in WhatsApp</span>
+                  </a>
+                )}
                 <div>
                   <label className="text-gray-300 font-semibold block mb-1">
                     Enter 6-Digit Mobile OTP
