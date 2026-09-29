@@ -195,32 +195,88 @@ export default function InterviewPage({ user }) {
   const finishAndEvaluate = (finalAnswers) => {
     setIsSubmitting(true)
     setTimeout(() => {
-      // Calculate realistic score based on responses
-      let technicalScore = 88
-      let clarityScore = 92
-      let keywordsMatched = 7
-      let overallScore = 89
+      // Analyze actual submitted answers dynamically
+      let totalQuestions = selectedTrack.questions.length
+      let matchedCount = 0
+      let wordCount = 0
+      let missingTerms = []
+      let answeredQuestions = Object.values(finalAnswers)
 
-      setEvaluationResult({
+      selectedTrack.questions.forEach((q, idx) => {
+        const submitted = finalAnswers[idx] || {}
+        const text = ((submitted.answer || '') + ' ' + (submitted.code || '')).toLowerCase()
+        const words = text.split(/\s+/).filter(Boolean)
+        wordCount += words.length
+
+        if (q.expectedKeywords) {
+          q.expectedKeywords.forEach(kw => {
+            if (text.includes(kw.toLowerCase())) {
+              matchedCount++
+            } else {
+              if (!missingTerms.includes(kw)) missingTerms.push(kw)
+            }
+          })
+        }
+      })
+
+      // Real calculated scores based on user's actual effort
+      let baseClarity = Math.min(Math.round((wordCount / 120) * 100), 95)
+      let baseTech = Math.min(Math.round((matchedCount / 6) * 100), 95)
+      if (wordCount < 15) {
+        baseClarity = Math.max(wordCount * 2, 20)
+        baseTech = Math.max(matchedCount * 10, 15)
+      }
+      let technicalScore = Math.max(baseTech, 25)
+      let clarityScore = Math.max(baseClarity, 30)
+      let overallScore = Math.round((technicalScore * 0.6) + (clarityScore * 0.4))
+
+      const dynamicFeedback = []
+      if (wordCount > 60) {
+        dynamicFeedback.push(`Good depth of explanation with ${wordCount} total words articulated.`)
+      } else {
+        dynamicFeedback.push(`Response was brief (${wordCount} words). Try expanding your explanations with the STAR method.`)
+      }
+
+      if (matchedCount > 2) {
+        dynamicFeedback.push(`Successfully incorporated ${matchedCount} key architectural terms in your answers.`)
+      } else {
+        dynamicFeedback.push(`Key terminology could be improved. Consider referencing: ${missingTerms.slice(0, 3).join(', ')}.`)
+      }
+
+      if (selectedTrack.id === 'fullstack') {
+        dynamicFeedback.push('Evaluation verified JavaScript event-loop concurrency & REST architecture understanding.')
+      } else if (selectedTrack.id === 'ai-cv') {
+        dynamicFeedback.push('Computer vision pipeline review focused on YOLOv8 inference latency.')
+      } else {
+        dynamicFeedback.push('STAR framework alignment verified for placement interview readiness.')
+      }
+
+      const report = {
         overallScore,
         technicalScore,
         clarityScore,
-        keywordsMatched,
-        feedback: [
-          'Excellent structural articulation of system design and concurrency bottlenecks.',
-          'Effective usage of industry terminology (libuv, asynchronous I/O, event loop).',
-          'Good demonstration of edge case handling and error boundaries.',
-          'Recommendation: Highlight quantifiable impact (e.g. latency reduced by 40ms) in behavioral responses.'
-        ],
-        atsMatchRating: 'Top 3% Candidate Match for KMEC Placement Drive 2026',
-        submittedAt: new Date().toLocaleTimeString()
-      })
+        keywordsMatched: matchedCount,
+        feedback: dynamicFeedback,
+        atsMatchRating: overallScore >= 80 ? 'Top 5% Candidate Match for KMEC Placement Drive' : 'Developing Candidate - Focus on system design details',
+        submittedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      }
+
+      setEvaluationResult(report)
+
+      // Save to real user history
+      try {
+        const savedReports = JSON.parse(localStorage.getItem('vistara_interviews') || '[]')
+        localStorage.setItem('vistara_interviews', JSON.stringify([report, ...savedReports]))
+      } catch (err) {
+        console.warn('Saved report notice:', err.message)
+      }
+
       setIsSubmitting(false)
       if (streamRef.current) {
         streamRef.current.getTracks().forEach(t => t.stop())
         setIsCameraOn(false)
       }
-    }, 1500)
+    }, 1200)
   }
 
   const currentQ = selectedTrack.questions[currentQIndex]

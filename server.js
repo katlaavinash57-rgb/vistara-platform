@@ -4,7 +4,7 @@ import { Server } from 'socket.io'
 import cors from 'cors'
 import dotenv from 'dotenv'
 import { connectDB } from './backend/config/db.js'
-import authRoutes from './backend/routes/auth.js'
+import authRoutes, { seedRealTeam } from './backend/routes/auth.js'
 import profileRoutes from './backend/routes/profile.js'
 import postRoutes from './backend/routes/posts.js'
 import connectionRoutes from './backend/routes/connections.js'
@@ -25,8 +25,10 @@ const io = new Server(server, {
   }
 })
 
-// Connect Database
-connectDB()
+// Connect Database & Initialize Real Team Accounts
+connectDB().then(() => {
+  seedRealTeam()
+})
 
 // Middleware
 app.use(cors())
