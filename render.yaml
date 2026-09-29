@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: vistara-platform
+    env: node
+    plan: free
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 10000
+      - key: JWT_SECRET
+        value: vistara_kmec_major_project_2026_super_secret_jwt_key
+      - key: MONGO_URI
+        value: mongodb+srv://AVIN1826:vistara2026@cluster0.jcnoy1f.mongodb.net/vistara_db?retryWrites=true&w=majority

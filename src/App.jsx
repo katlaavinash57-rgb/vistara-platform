@@ -1,5 +1,6 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { useState, useEffect } from 'react'
+import LandingPage from './components/Auth/LandingPage'
 import LoginPage from './components/Auth/LoginPage'
 import RegisterPage from './components/Auth/RegisterPage'
 import HomePage from './components/Feed/HomePage'
@@ -30,11 +31,15 @@ function App() {
       <Routes>
         <Route
           path="/"
-          element={user ? <Navigate to="/home" replace /> : <LoginPage onLogin={handleLogin} />}
+          element={user ? <Navigate to="/home" replace /> : <LandingPage onLogin={handleLogin} />}
+        />
+        <Route
+          path="/login"
+          element={user ? <Navigate to="/home" replace /> : <LandingPage onLogin={handleLogin} />}
         />
         <Route
           path="/register"
-          element={user ? <Navigate to="/home" replace /> : <RegisterPage onLogin={handleLogin} />}
+          element={user ? <Navigate to="/home" replace /> : <LandingPage onLogin={handleLogin} />}
         />
         <Route
           path="/home"

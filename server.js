@@ -56,9 +56,25 @@ io.on('connection', (socket) => {
   })
 })
 
+import path from 'path'
+import { fileURLToPath } from 'url'
+
+const __filename = fileURLToPath(import.meta.url)
+const __dirname = path.dirname(__filename)
+
 // Health Check
-app.get('/', (req, res) => {
-  res.json({ message: 'VISTARA Real-Time API is running!' })
+app.get('/api/health', (req, res) => {
+  res.json({ status: 'healthy', uptime: process.uptime(), timestamp: new Date() })
+})
+
+// Serve static frontend build if present or in production
+app.use(express.static(path.join(__dirname, 'dist')))
+
+app.get('*', (req, res) => {
+  if (req.path.startsWith('/api') || req.path.startsWith('/uploads')) {
+    return res.status(404).json({ message: 'API route not found' })
+  }
+  res.sendFile(path.join(__dirname, 'dist', 'index.html'))
 })
 
 const PORT = process.env.PORT || 5000

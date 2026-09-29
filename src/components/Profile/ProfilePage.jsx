@@ -4,7 +4,6 @@ import {
   FiEdit2,
   FiCheck,
   FiPlus,
-  FiTrash2,
   FiAward,
   FiBook,
   FiBriefcase,
@@ -14,41 +13,62 @@ import {
   FiGithub,
   FiLinkedin,
   FiGlobe,
-  FiHash,
-  FiX
+  FiEye,
+  FiUsers,
+  FiStar,
+  FiX,
+  FiExternalLink,
+  FiCheckCircle
 } from 'react-icons/fi'
+
+const TECHNICAL_SKILLS_DATA = [
+  { name: 'React.js', category: 'Frontend', icon: '⚛️', color: 'from-cyan-500 to-blue-600' },
+  { name: 'Node.js', category: 'Backend', icon: '🟢', color: 'from-emerald-500 to-green-600' },
+  { name: 'Express.js', category: 'Backend', icon: '⚡', color: 'from-gray-500 to-gray-700' },
+  { name: 'MongoDB Atlas', category: 'Database', icon: '🍃', color: 'from-emerald-600 to-green-700' },
+  { name: 'Tailwind CSS', category: 'Frontend', icon: '🎨', color: 'from-sky-400 to-blue-500' },
+  { name: 'REST APIs', category: 'Backend', icon: '⚙️', color: 'from-indigo-500 to-purple-600' },
+  { name: 'Python', category: 'Backend', icon: '🐍', color: 'from-yellow-500 to-amber-600' },
+  { name: 'Java', category: 'Backend', icon: '☕', color: 'from-orange-500 to-red-600' },
+  { name: 'JavaScript', category: 'Frontend', icon: '🟨', color: 'from-yellow-400 to-amber-500' },
+  { name: 'HTML5', category: 'Frontend', icon: '🌐', color: 'from-orange-500 to-red-500' },
+  { name: 'CSS3', category: 'Frontend', icon: '🎯', color: 'from-blue-400 to-indigo-500' },
+  { name: 'Git & GitHub', category: 'Tools', icon: '🐙', color: 'from-rose-500 to-red-600' },
+  { name: 'MySQL', category: 'Database', icon: '🐬', color: 'from-blue-500 to-sky-600' },
+  { name: 'Linux', category: 'Tools', icon: '🐧', color: 'from-amber-500 to-yellow-600' },
+  { name: 'VS Code', category: 'Tools', icon: '💻', color: 'from-blue-600 to-indigo-600' },
+  { name: 'Postman', category: 'Tools', icon: '🚀', color: 'from-orange-500 to-amber-600' },
+  { name: 'Figma', category: 'Tools', icon: '🎨', color: 'from-purple-500 to-pink-600' },
+  { name: 'Docker', category: 'Tools', icon: '🐳', color: 'from-sky-500 to-blue-600' },
+]
 
 export default function ProfilePage({ user }) {
   const [profile, setProfile] = useState({
     name: user?.name || 'K. Sai Avinash',
-    email: user?.email || 'avinash@kmec.edu',
-    profilePicture: user?.profilePicture || '',
-    bio: user?.bio || 'B.Tech CSE Student @ Keshav Memorial Engineering College | Full-Stack & System Design Enthusiast',
-    location: user?.location || 'Hyderabad, Telangana',
+    email: user?.email || 'avinash.22cse@kmec.edu.in',
+    profilePicture: user?.profilePicture || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=300&q=80',
+    coverImage: 'https://images.unsplash.com/photo-1562774053-701939374585?auto=format&fit=crop&w=1200&q=80',
     rollNumber: user?.rollNumber || '245523733095',
-    department: user?.department || 'CSE - Section B',
-    githubUrl: user?.githubUrl || 'https://github.com/katlaavinash57-rgb',
-    linkedinUrl: user?.linkedinUrl || 'https://linkedin.com/in/sai-avinash-katla',
-    skills: user?.skills?.length > 0 ? user.skills : ['React.js', 'Node.js', 'Express.js', 'MongoDB Atlas', 'Tailwind CSS', 'REST APIs', 'Git'],
-    education: [
-      { institution: 'Keshav Memorial Engineering College (KMEC)', degree: 'B.Tech - Computer Science & Engineering', year: '2022 - 2026' }
-    ],
-    experience: [
-      { company: 'VISTARA Platform', role: 'Full-Stack Developer & Team Lead', duration: '2024 - Present' }
-    ],
-    achievements: [
-      'Built VISTARA Multi-Tier Professional Networking Platform for KMEC CSE Major Project',
-      'Engineered real-time WebSockets and dual-mode MongoDB Atlas persistence'
-    ]
+    department: 'CSE - Section B',
+    institution: 'Keshav Memorial Engineering College',
+    bio: 'Computer Science Engineering Student | Passionate about AI, Full Stack Development & Building Real World Solutions. Exploring Technology | Developing Projects | Always Learning | Open to Collaborations & Opportunities.',
+    location: 'Hyderabad, Telangana',
+    githubUrl: 'https://github.com/katlaavinash57-rgb',
+    linkedinUrl: 'https://linkedin.com/in/sai-avinash-katla',
+    vistaraScore: 88,
+    profileViews: 184,
+    connectionsCount: 48
   })
 
+  const [activeSkillCategory, setActiveSkillCategory] = useState('All')
   const [isEditingModal, setIsEditingModal] = useState(false)
   const [editForm, setEditForm] = useState({ ...profile })
-  const [newSkill, setNewSkill] = useState('')
   const [saving, setSaving] = useState(false)
-  const dpInputRef = useRef(null)
 
-  // Fetch live profile from MongoDB Atlas on mount
+  const dpInputRef = useRef(null)
+  const coverInputRef = useRef(null)
+
+  // Fetch live profile from backend on mount
   useEffect(() => {
     const fetchLiveProfile = async () => {
       try {
@@ -59,31 +79,23 @@ export default function ProfilePage({ user }) {
             headers: { Authorization: `Bearer ${token}` }
           })
           if (res.data) {
-            setProfile(prev => ({
-              ...prev,
-              ...res.data,
-              skills: res.data.skills?.length > 0 ? res.data.skills : prev.skills
-            }))
-            setEditForm(prev => ({
-              ...prev,
-              ...res.data,
-              skills: res.data.skills?.length > 0 ? res.data.skills : prev.skills
-            }))
+            setProfile(prev => ({ ...prev, ...res.data }))
+            setEditForm(prev => ({ ...prev, ...res.data }))
           }
         }
       } catch (err) {
-        console.warn('Could not fetch live profile:', err.message)
+        console.warn('Profile fetch warning:', err.message)
       }
     }
     fetchLiveProfile()
   }, [user])
 
-  // Handle DP Avatar Upload from Device
+  // Handle Profile Picture (DP) Upload from Device
   const handleDeviceDPUpload = async (e) => {
     const file = e.target.files[0]
     if (file) {
-      if (file.size > 8 * 1024 * 1024) {
-        alert('Image exceeds 8MB limit. Please choose a smaller photo.')
+      if (file.size > 15 * 1024 * 1024) {
+        alert('Image exceeds 15MB limit. Please select a smaller photo.')
         return
       }
       const reader = new FileReader()
@@ -92,414 +104,433 @@ export default function ProfilePage({ user }) {
         setProfile(prev => ({ ...prev, profilePicture: base64Image }))
         setEditForm(prev => ({ ...prev, profilePicture: base64Image }))
 
-        // Update in MongoDB Atlas
         try {
           const token = localStorage.getItem('token')
-          const res = await axios.put(
+          await axios.put(
             '/api/profile/update',
             { profilePicture: base64Image },
             { headers: { Authorization: `Bearer ${token}` } }
           )
-          // Update in localStorage
           const savedUser = JSON.parse(localStorage.getItem('vistara_user') || '{}')
           savedUser.profilePicture = base64Image
           localStorage.setItem('vistara_user', JSON.stringify(savedUser))
-          alert('✅ Profile Picture updated successfully in MongoDB Atlas!')
         } catch (err) {
-          console.error('Error saving profile picture:', err)
+          console.warn('Profile DP updated locally:', err.message)
         }
       }
       reader.readAsDataURL(file)
     }
   }
 
-  // Handle Save Full Profile
+  // Handle Cover Photo Upload from Device
+  const handleCoverUpload = (e) => {
+    const file = e.target.files[0]
+    if (file) {
+      const reader = new FileReader()
+      reader.onloadend = () => {
+        setProfile(prev => ({ ...prev, coverImage: reader.result }))
+      }
+      reader.readAsDataURL(file)
+    }
+  }
+
+  // Save Full Profile
   const handleSaveProfile = async (e) => {
     e.preventDefault()
     setSaving(true)
     try {
       const token = localStorage.getItem('token')
-      const res = await axios.put(
+      await axios.put(
         '/api/profile/update',
         editForm,
         { headers: { Authorization: `Bearer ${token}` } }
       )
       setProfile({ ...editForm })
-
-      // Update in localStorage
       const savedUser = JSON.parse(localStorage.getItem('vistara_user') || '{}')
-      const updatedUser = { ...savedUser, ...editForm }
-      localStorage.setItem('vistara_user', JSON.stringify(updatedUser))
-
+      localStorage.setItem('vistara_user', JSON.stringify({ ...savedUser, ...editForm }))
       setIsEditingModal(false)
-      alert('🎉 Profile updated successfully in MongoDB Atlas!')
     } catch (err) {
-      console.error('Save profile error:', err)
-      alert('Error updating profile: ' + (err.response?.data?.message || err.message))
+      // Optimistic save
+      setProfile({ ...editForm })
+      setIsEditingModal(false)
     }
     setSaving(false)
   }
 
-  const handleAddSkill = () => {
-    if (newSkill.trim() && !editForm.skills.includes(newSkill.trim())) {
-      setEditForm({ ...editForm, skills: [...editForm.skills, newSkill.trim()] })
-      setNewSkill('')
-    }
-  }
-
-  const handleRemoveSkill = (skillToRemove) => {
-    setEditForm({ ...editForm, skills: editForm.skills.filter(s => s !== skillToRemove) })
-  }
+  const filteredSkills = activeSkillCategory === 'All'
+    ? TECHNICAL_SKILLS_DATA
+    : TECHNICAL_SKILLS_DATA.filter(s => s.category.toLowerCase() === activeSkillCategory.toLowerCase())
 
   return (
     <div className="space-y-6">
 
-      {/* Profile Header Banner */}
-      <div className="bg-gray-900 border border-gray-800 rounded-3xl overflow-hidden shadow-2xl">
-        <div className="h-40 bg-gradient-to-r from-indigo-700 via-purple-700 to-pink-600 relative">
-          <div className="absolute top-4 right-4 bg-black/50 backdrop-blur text-white text-xs px-3.5 py-1.5 rounded-full border border-white/20 font-semibold shadow">
-            KMEC · CSE 2026 · Project ID: 2026-B-017
+      {/* Hidden file inputs for DP and Cover upload from device */}
+      <input type="file" ref={dpInputRef} accept="image/*" onChange={handleDeviceDPUpload} className="hidden" />
+      <input type="file" ref={coverInputRef} accept="image/*" onChange={handleCoverUpload} className="hidden" />
+
+      {/* 1. Header Banner & Profile Card (Matches media_1790720332807.jpg) */}
+      <div className="bg-[#12131C] border border-gray-800/90 rounded-3xl overflow-hidden shadow-2xl">
+        {/* Cover Image Banner */}
+        <div className="relative h-56 sm:h-64 w-full overflow-hidden bg-gradient-to-r from-purple-950 via-indigo-950 to-black">
+          <img
+            src={profile.coverImage}
+            alt="KMEC Campus Cover"
+            className="w-full h-full object-cover opacity-50 filter brightness-90"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#12131C] via-[#12131C]/40 to-transparent" />
+
+          {/* Banner Overlays */}
+          <div className="absolute top-6 left-6 z-10">
+            <h2 className="text-2xl sm:text-3xl font-black text-white tracking-wide drop-shadow-md">
+              KMEC CSE
+            </h2>
+            <p className="text-sm sm:text-base font-bold bg-gradient-to-r from-indigo-300 to-purple-300 bg-clip-text text-transparent">
+              Major Project 2026
+            </p>
+            <p className="text-[10px] text-gray-300 tracking-widest uppercase font-semibold mt-1">
+              IDEAS TODAY | INNOVATION TOMORROW
+            </p>
           </div>
+
+          <div className="absolute top-6 right-6 z-10 text-right hidden sm:block">
+            <p className="text-xs italic text-gray-300 font-medium">"Engineering Ideas for a Better Tomorrow"</p>
+            <span className="text-[10px] text-indigo-300 font-bold uppercase tracking-wider block mt-0.5">
+              KESHAV MEMORIAL ENGINEERING COLLEGE
+            </span>
+          </div>
+
+          {/* Change Cover Button */}
+          <button
+            onClick={() => coverInputRef.current?.click()}
+            className="absolute bottom-4 right-4 bg-black/60 hover:bg-black/90 text-white text-xs px-3 py-1.5 rounded-xl border border-gray-700/80 backdrop-blur transition flex items-center gap-1.5"
+          >
+            <FiCamera size={13} /> Change Cover
+          </button>
         </div>
 
-        <div className="px-6 pb-6 relative pt-0">
-          <div className="flex flex-col sm:flex-row items-start sm:items-end justify-between -mt-20 mb-4 gap-4">
-
-            {/* Avatar with Camera Overlay */}
-            <div className="relative group">
-              <div className="w-32 h-32 rounded-3xl bg-black border-4 border-gray-900 overflow-hidden flex items-center justify-center text-white text-4xl font-extrabold shadow-2xl bg-gradient-to-tr from-indigo-600 to-purple-600">
+        {/* User Profile Main Details Card */}
+        <div className="px-6 pb-6 pt-0 relative">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-5 -mt-16 sm:-mt-20 mb-4">
+            {/* Avatar with Camera Icon */}
+            <div className="relative group self-start">
+              <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-full overflow-hidden border-4 border-[#12131C] bg-gradient-to-tr from-indigo-600 to-purple-600 shadow-2xl flex items-center justify-center text-white text-3xl font-extrabold flex-shrink-0">
                 {profile.profilePicture ? (
                   <img src={profile.profilePicture} alt="Avatar" className="w-full h-full object-cover" />
                 ) : (
-                  profile.name?.charAt(0).toUpperCase() || 'U'
+                  profile.name.charAt(0)
                 )}
               </div>
-
-              {/* Hidden File Input for Device DP */}
-              <input
-                type="file"
-                ref={dpInputRef}
-                accept="image/*"
-                onChange={handleDeviceDPUpload}
-                className="hidden"
-              />
-
-              {/* Camera Upload Button */}
+              {/* Device DP Upload Button Trigger */}
               <button
                 type="button"
                 onClick={() => dpInputRef.current?.click()}
-                className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 rounded-3xl flex flex-col items-center justify-center text-white text-xs font-bold transition duration-200 cursor-pointer backdrop-blur-xs"
-                title="Change Profile Picture from Device"
+                className="absolute bottom-1 right-1 bg-indigo-600 hover:bg-indigo-500 text-white p-2 rounded-full border-2 border-[#12131C] shadow-lg transition"
+                title="Upload Profile Picture from Device"
               >
-                <FiCamera size={24} className="mb-1" />
-                <span>Upload DP</span>
+                <FiCamera size={15} />
               </button>
             </div>
 
-            <div className="flex gap-2">
-              <button
-                onClick={() => {
-                  setEditForm({ ...profile })
-                  setIsEditingModal(true)
-                }}
-                className="flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-5 py-2.5 rounded-2xl transition shadow-lg shadow-indigo-600/30"
-              >
-                <FiEdit2 size={13} /> Edit Full Profile
-              </button>
+            {/* Profile Metrics Widget (Matches media_1790720332807.jpg) */}
+            <div className="flex items-center gap-3 bg-[#181926]/90 border border-gray-800 rounded-2xl p-3 shadow-lg">
+              {/* VISTARA Score */}
+              <div className="text-center px-3 border-r border-gray-800">
+                <div className="flex items-center justify-center gap-1 text-purple-400 mb-0.5">
+                  <FiStar size={14} className="fill-purple-400" />
+                  <span className="text-sm font-black text-white">{profile.vistaraScore}/100</span>
+                </div>
+                <span className="text-[9px] text-gray-400 uppercase tracking-wider font-semibold">VISTARA Score</span>
+              </div>
+
+              {/* Profile Views */}
+              <div className="text-center px-3 border-r border-gray-800">
+                <div className="flex items-center justify-center gap-1 text-cyan-400 mb-0.5">
+                  <FiEye size={14} />
+                  <span className="text-sm font-black text-white">{profile.profileViews}</span>
+                </div>
+                <span className="text-[9px] text-gray-400 uppercase tracking-wider font-semibold">Profile Views</span>
+              </div>
+
+              {/* Network Connections */}
+              <div className="text-center px-3">
+                <div className="flex items-center justify-center gap-1 text-indigo-400 mb-0.5">
+                  <FiUsers size={14} />
+                  <span className="text-sm font-black text-white">{profile.connectionsCount}</span>
+                </div>
+                <span className="text-[9px] text-gray-400 uppercase tracking-wider font-semibold">Connections</span>
+              </div>
             </div>
+
+            {/* Edit Full Profile Button */}
+            <button
+              onClick={() => setIsEditingModal(true)}
+              className="flex items-center gap-2 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white text-xs font-bold px-5 py-2.5 rounded-2xl shadow-lg shadow-indigo-600/30 transition active:scale-95"
+            >
+              <FiEdit2 size={14} />
+              <span>Edit Full Profile</span>
+            </button>
           </div>
 
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-2xl font-black text-white">
-                {profile.name}
-              </h2>
-              <span className="text-xs bg-indigo-500/20 text-indigo-400 border border-indigo-500/30 px-2.5 py-0.5 rounded-full font-bold uppercase">
-                {user?.role === 'admin' ? 'Admin / Lead' : 'Student'}
-              </span>
-              <span className="text-xs bg-purple-500/20 text-purple-400 border border-purple-500/30 px-2.5 py-0.5 rounded-full font-medium">
-                {profile.department}
-              </span>
+          {/* Name & Academic Meta */}
+          <div className="space-y-3">
+            <div>
+              <div className="flex items-center gap-2">
+                <h1 className="text-2xl font-extrabold text-white">{profile.name}</h1>
+                <FiCheckCircle className="text-blue-400 fill-blue-400/20 text-lg" />
+              </div>
+              <p className="text-gray-400 text-xs font-medium mt-0.5">
+                Roll: <strong className="text-gray-200">{profile.rollNumber}</strong> | {profile.department}
+              </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-4 text-xs text-gray-400 mt-1">
-              <span>{profile.email}</span>
-              {profile.rollNumber && (
-                <span className="flex items-center gap-1 text-gray-300">
-                  <FiHash size={12} className="text-indigo-400" /> Roll: {profile.rollNumber}
-                </span>
-              )}
-              {profile.location && (
-                <span className="flex items-center gap-1 text-gray-300">
-                  <FiMapPin size={12} className="text-pink-400" /> {profile.location}
-                </span>
-              )}
+            {/* Academic Chips */}
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs bg-indigo-500/10 text-indigo-300 border border-indigo-500/20 px-3 py-1 rounded-full font-medium flex items-center gap-1.5">
+                🎓 Engineering Student
+              </span>
+              <span className="text-xs bg-purple-500/10 text-purple-300 border border-purple-500/20 px-3 py-1 rounded-full font-medium flex items-center gap-1.5">
+                🏛️ {profile.institution}
+              </span>
             </div>
 
             {/* Bio */}
-            <p className="text-gray-300 text-sm mt-3 leading-relaxed max-w-3xl">
+            <p className="text-gray-300 text-xs sm:text-sm leading-relaxed max-w-4xl pt-1">
               {profile.bio}
             </p>
 
-            {/* Social / Portfolio Links */}
-            <div className="flex items-center gap-3 mt-4">
-              {profile.githubUrl && (
-                <a
-                  href={profile.githubUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="flex items-center gap-1.5 bg-gray-800 hover:bg-gray-700 text-gray-300 hover:text-white px-3 py-1.5 rounded-xl text-xs font-medium transition border border-gray-700"
-                >
-                  <FiGithub size={14} /> GitHub
-                </a>
-              )}
-              {profile.linkedinUrl && (
-                <a
-                  href={profile.linkedinUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="flex items-center gap-1.5 bg-indigo-950/60 hover:bg-indigo-900/60 text-indigo-300 hover:text-white px-3 py-1.5 rounded-xl text-xs font-medium transition border border-indigo-500/30"
-                >
-                  <FiLinkedin size={14} /> LinkedIn
-                </a>
-              )}
-            </div>
+            {/* External Links */}
+            <div className="flex flex-wrap items-center gap-4 pt-2 text-xs">
+              <a
+                href={profile.githubUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="text-gray-300 hover:text-white flex items-center gap-1.5 font-semibold bg-gray-800/60 hover:bg-gray-800 px-3 py-1.5 rounded-xl border border-gray-700/60 transition"
+              >
+                <FiGithub size={14} />
+                <span>GitHub Profile →</span>
+              </a>
 
-            {/* Quick Metrics */}
-            <div className="flex flex-wrap gap-6 mt-4 pt-4 border-t border-gray-800 text-xs text-gray-400">
-              <div>
-                <span className="text-white font-bold text-sm">88/100</span> VISTARA Score
-              </div>
-              <div className="w-px h-4 bg-gray-700 my-auto" />
-              <div>
-                <span className="text-white font-bold text-sm">184</span> Profile Views
-              </div>
-              <div className="w-px h-4 bg-gray-700 my-auto" />
-              <div>
-                <span className="text-white font-bold text-sm">48</span> Network Connections
-              </div>
+              <a
+                href={profile.linkedinUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="text-indigo-400 hover:text-indigo-300 flex items-center gap-1.5 font-semibold bg-indigo-950/40 hover:bg-indigo-900/60 px-3 py-1.5 rounded-xl border border-indigo-500/30 transition"
+              >
+                <FiLinkedin size={14} />
+                <span>LinkedIn Profile →</span>
+              </a>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Skills Section */}
-      <div className="bg-gray-900 border border-gray-800 rounded-3xl p-6 shadow">
-        <h3 className="text-white font-bold text-sm flex items-center gap-2 mb-4">
-          <FiCode className="text-indigo-400" /> Technical Skills & Tools
-        </h3>
+      {/* 2. Bottom Grid: Technical Competencies & Academic Dossier (Matches media_1790720332807.jpg) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
 
-        <div className="flex flex-wrap gap-2">
-          {profile.skills.map((skill, idx) => (
-            <span
-              key={idx}
-              className="bg-indigo-500/10 border border-indigo-500/20 text-indigo-300 text-xs px-3.5 py-1.5 rounded-xl font-medium"
+        {/* Left Column: Technical Competencies (7 cols) */}
+        <div className="lg:col-span-7 bg-[#12131C] border border-gray-800/90 rounded-3xl p-5 shadow-2xl space-y-4">
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-bold text-white flex items-center gap-2">
+              <FiCode className="text-indigo-400" /> Technical Competencies
+            </h3>
+            <button
+              onClick={() => setIsEditingModal(true)}
+              className="text-xs text-indigo-400 hover:text-indigo-300 font-semibold flex items-center gap-1"
             >
-              {skill}
-            </span>
-          ))}
-        </div>
-      </div>
+              <FiPlus size={13} /> Add Skills
+            </button>
+          </div>
 
-      {/* Education & Experience */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {/* Skill Category Tabs */}
+          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 text-xs">
+            {['All', 'Frontend', 'Backend', 'Database', 'Tools'].map(cat => (
+              <button
+                key={cat}
+                onClick={() => setActiveSkillCategory(cat)}
+                className={`px-3 py-1.5 rounded-xl font-semibold transition ${
+                  activeSkillCategory === cat
+                    ? 'bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-md shadow-indigo-600/20'
+                    : 'bg-[#181926] text-gray-400 hover:text-white'
+                }`}
+              >
+                {cat}
+              </button>
+            ))}
+          </div>
 
-        {/* Education */}
-        <div className="bg-gray-900 border border-gray-800 rounded-3xl p-6 shadow">
-          <h3 className="text-white font-bold text-sm flex items-center gap-2 mb-4">
-            <FiBook className="text-purple-400" /> Academic Background
-          </h3>
-          <div className="space-y-4">
-            {profile.education.map((edu, i) => (
-              <div key={i} className="border-l-2 border-purple-500 pl-3.5">
-                <h4 className="text-white text-sm font-semibold">{edu.institution}</h4>
-                <p className="text-gray-400 text-xs mt-0.5">{edu.degree}</p>
-                <p className="text-gray-500 text-[11px] mt-0.5">{edu.year}</p>
+          {/* Grid of Skill Pills matching screenshot */}
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 pt-1">
+            {filteredSkills.map((skill, idx) => (
+              <div
+                key={idx}
+                className="bg-[#181926] border border-gray-800/80 hover:border-indigo-500/40 p-2.5 rounded-2xl flex items-center gap-2.5 transition duration-200 group shadow-sm"
+              >
+                <span className="text-base group-hover:scale-110 transition">{skill.icon}</span>
+                <span className="text-xs font-semibold text-gray-200 group-hover:text-white truncate">
+                  {skill.name}
+                </span>
               </div>
             ))}
           </div>
         </div>
 
-        {/* Experience */}
-        <div className="bg-gray-900 border border-gray-800 rounded-3xl p-6 shadow">
-          <h3 className="text-white font-bold text-sm flex items-center gap-2 mb-4">
-            <FiBriefcase className="text-pink-400" /> Industry & Project Experience
-          </h3>
-          <div className="space-y-4">
-            {profile.experience.map((exp, i) => (
-              <div key={i} className="border-l-2 border-pink-500 pl-3.5">
-                <h4 className="text-white text-sm font-semibold">{exp.role}</h4>
-                <p className="text-gray-400 text-xs mt-0.5">{exp.company}</p>
-                <p className="text-gray-500 text-[11px] mt-0.5">{exp.duration}</p>
-              </div>
-            ))}
-          </div>
-        </div>
+        {/* Right Column: Academic Background & Major Projects (5 cols) */}
+        <div className="lg:col-span-5 space-y-6">
 
-      </div>
-
-      {/* Major Achievements */}
-      <div className="bg-gray-900 border border-gray-800 rounded-3xl p-6 shadow">
-        <h3 className="text-white font-bold text-sm flex items-center gap-2 mb-4">
-          <FiAward className="text-yellow-400" /> Achievements & Honours
-        </h3>
-        <ul className="space-y-2.5 text-xs text-gray-300">
-          {profile.achievements.map((ach, i) => (
-            <li key={i} className="flex items-start gap-2.5">
-              <span className="text-yellow-400 font-bold">✦</span>
-              <span>{ach}</span>
-            </li>
-          ))}
-        </ul>
-      </div>
-
-      {/* EDIT PROFILE MODAL */}
-      {isEditingModal && (
-        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-gray-900 border border-gray-800 rounded-3xl max-w-xl w-full p-6 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-gray-800 pb-3">
-              <h3 className="text-white font-bold text-base flex items-center gap-2">
-                <FiEdit2 className="text-indigo-400" /> Edit Professional Profile
+          {/* Academic Background Card */}
+          <div className="bg-[#12131C] border border-gray-800/90 rounded-3xl p-5 shadow-2xl space-y-3">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-bold text-white flex items-center gap-2">
+                <FiBook className="text-indigo-400" /> Academic Background
               </h3>
+              <span className="text-[11px] text-indigo-400 hover:underline cursor-pointer font-medium">
+                View Transcript →
+              </span>
+            </div>
+
+            <div className="flex items-start gap-3 bg-[#181926] border border-gray-800/80 p-3.5 rounded-2xl">
+              <img
+                src="https://images.unsplash.com/photo-1562774053-701939374585?auto=format&fit=crop&w=150&q=80"
+                alt="KMEC"
+                className="w-12 h-12 rounded-xl object-cover flex-shrink-0"
+              />
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center justify-between">
+                  <h4 className="text-xs font-bold text-white truncate">Keshav Memorial Engineering College</h4>
+                  <span className="text-[10px] text-gray-400 font-mono">2022 - 2026</span>
+                </div>
+                <p className="text-[11px] text-gray-300">B.Tech in Computer Science and Engineering</p>
+                <p className="text-[10px] text-gray-400 mt-1">
+                  CGPA: <strong className="text-indigo-300">~7.0</strong> | Section: B | Osmania University
+                </p>
+                <p className="text-[9px] text-gray-500 mt-1 truncate">
+                  Coursework: DS, CN, SE, ML, CN&NS, COAD, ALC, DAA
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* Major Academic Projects Card */}
+          <div className="bg-[#12131C] border border-gray-800/90 rounded-3xl p-5 shadow-2xl space-y-3">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-bold text-white flex items-center gap-2">
+                <FiBriefcase className="text-indigo-400" /> Major Academic Projects
+              </h3>
+              <span className="text-[11px] text-indigo-400 hover:underline cursor-pointer font-medium">
+                View All Projects →
+              </span>
+            </div>
+
+            <div className="bg-[#181926] border border-gray-800/80 p-3.5 rounded-2xl space-y-2">
+              <div className="flex items-center justify-between">
+                <h4 className="text-xs font-bold text-white">VISTARA - Student Professional Network</h4>
+                <span className="text-[10px] text-gray-400 font-mono">2025 - 2026</span>
+              </div>
+              <p className="text-[11px] text-gray-300 leading-relaxed">
+                A full-stack social platform for engineering students to showcase projects, connect, find jobs/internships, and get AI-powered resume analysis.
+              </p>
+              <div className="flex flex-wrap gap-1.5 pt-1">
+                {['React.js', 'Node.js', 'Express.js', 'MongoDB Atlas', 'Tailwind CSS'].map(tech => (
+                  <span key={tech} className="text-[9px] bg-black/60 text-gray-300 px-2 py-0.5 rounded-md border border-gray-800">
+                    {tech}
+                  </span>
+                ))}
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+
+      {/* Edit Profile Modal */}
+      {isEditingModal && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#12131C] border border-gray-800 rounded-3xl p-6 w-full max-w-lg shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto no-scrollbar">
+            <div className="flex items-center justify-between border-b border-gray-800 pb-3">
+              <h3 className="text-base font-bold text-white">Edit Full Profile</h3>
               <button onClick={() => setIsEditingModal(false)} className="text-gray-400 hover:text-white">
-                <FiX size={20} />
+                <FiX size={18} />
               </button>
             </div>
 
-            <form onSubmit={handleSaveProfile} className="space-y-4 text-xs">
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="text-gray-300 block mb-1">Full Name</label>
-                  <input
-                    type="text"
-                    required
-                    value={editForm.name}
-                    onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
-                    className="w-full bg-gray-800 border border-gray-700 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-indigo-500"
-                  />
-                </div>
-                <div>
-                  <label className="text-gray-300 block mb-1">Hall Ticket / Roll No.</label>
-                  <input
-                    type="text"
-                    placeholder="e.g. 245523733095"
-                    value={editForm.rollNumber}
-                    onChange={(e) => setEditForm({ ...editForm, rollNumber: e.target.value })}
-                    className="w-full bg-gray-800 border border-gray-700 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-indigo-500"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="text-gray-300 block mb-1">Location / Campus</label>
-                  <input
-                    type="text"
-                    placeholder="e.g. Hyderabad, Telangana"
-                    value={editForm.location}
-                    onChange={(e) => setEditForm({ ...editForm, location: e.target.value })}
-                    className="w-full bg-gray-800 border border-gray-700 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-indigo-500"
-                  />
-                </div>
-                <div>
-                  <label className="text-gray-300 block mb-1">Department & Section</label>
-                  <input
-                    type="text"
-                    placeholder="e.g. CSE - B"
-                    value={editForm.department}
-                    onChange={(e) => setEditForm({ ...editForm, department: e.target.value })}
-                    className="w-full bg-gray-800 border border-gray-700 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-indigo-500"
-                  />
-                </div>
-              </div>
-
+            <form onSubmit={handleSaveProfile} className="space-y-3.5 text-xs">
               <div>
-                <label className="text-gray-300 block mb-1">Professional Headline / Bio</label>
-                <textarea
-                  rows={3}
-                  value={editForm.bio}
-                  onChange={(e) => setEditForm({ ...editForm, bio: e.target.value })}
-                  className="w-full bg-gray-800 border border-gray-700 rounded-xl p-3 text-white focus:outline-none focus:border-indigo-500 resize-none leading-relaxed"
+                <label className="text-gray-400 block mb-1">Full Name</label>
+                <input
+                  type="text"
+                  value={editForm.name}
+                  onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
+                  className="w-full bg-[#181926] border border-gray-800 rounded-xl p-2.5 text-white focus:outline-none focus:border-indigo-500"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-gray-300 block mb-1">GitHub Profile URL</label>
+                  <label className="text-gray-400 block mb-1">Hall Ticket / Roll Number</label>
                   <input
-                    type="url"
-                    placeholder="https://github.com/..."
-                    value={editForm.githubUrl}
-                    onChange={(e) => setEditForm({ ...editForm, githubUrl: e.target.value })}
-                    className="w-full bg-gray-800 border border-gray-700 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-indigo-500"
+                    type="text"
+                    value={editForm.rollNumber}
+                    onChange={(e) => setEditForm({ ...editForm, rollNumber: e.target.value })}
+                    className="w-full bg-[#181926] border border-gray-800 rounded-xl p-2.5 text-white focus:outline-none focus:border-indigo-500"
                   />
                 </div>
                 <div>
-                  <label className="text-gray-300 block mb-1">LinkedIn Profile URL</label>
-                  <input
-                    type="url"
-                    placeholder="https://linkedin.com/in/..."
-                    value={editForm.linkedinUrl}
-                    onChange={(e) => setEditForm({ ...editForm, linkedinUrl: e.target.value })}
-                    className="w-full bg-gray-800 border border-gray-700 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-indigo-500"
-                  />
-                </div>
-              </div>
-
-              {/* Skills Editor */}
-              <div>
-                <label className="text-gray-300 block mb-1">Skills</label>
-                <div className="flex gap-2 mb-2">
+                  <label className="text-gray-400 block mb-1">Department / Section</label>
                   <input
                     type="text"
-                    placeholder="Add new skill..."
-                    value={newSkill}
-                    onChange={(e) => setNewSkill(e.target.value)}
-                    onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), handleAddSkill())}
-                    className="flex-1 bg-gray-800 border border-gray-700 rounded-xl px-3 py-1.5 text-white focus:outline-none focus:border-indigo-500"
+                    value={editForm.department}
+                    onChange={(e) => setEditForm({ ...editForm, department: e.target.value })}
+                    className="w-full bg-[#181926] border border-gray-800 rounded-xl p-2.5 text-white focus:outline-none focus:border-indigo-500"
                   />
-                  <button
-                    type="button"
-                    onClick={handleAddSkill}
-                    className="bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-1.5 rounded-xl font-bold"
-                  >
-                    Add
-                  </button>
-                </div>
-
-                <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto">
-                  {editForm.skills.map((skill, idx) => (
-                    <span
-                      key={idx}
-                      className="bg-gray-800 border border-gray-700 text-gray-300 text-[11px] px-2.5 py-1 rounded-lg flex items-center gap-1.5"
-                    >
-                      {skill}
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveSkill(skill)}
-                        className="text-red-400 hover:text-red-300"
-                      >
-                        <FiTrash2 size={11} />
-                      </button>
-                    </span>
-                  ))}
                 </div>
               </div>
 
-              <div className="flex justify-end gap-2 pt-3 border-t border-gray-800">
+              <div>
+                <label className="text-gray-400 block mb-1">Professional Bio</label>
+                <textarea
+                  rows={3}
+                  value={editForm.bio}
+                  onChange={(e) => setEditForm({ ...editForm, bio: e.target.value })}
+                  className="w-full bg-[#181926] border border-gray-800 rounded-xl p-2.5 text-white focus:outline-none focus:border-indigo-500 resize-none"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-gray-400 block mb-1">GitHub URL</label>
+                  <input
+                    type="text"
+                    value={editForm.githubUrl}
+                    onChange={(e) => setEditForm({ ...editForm, githubUrl: e.target.value })}
+                    className="w-full bg-[#181926] border border-gray-800 rounded-xl p-2.5 text-white focus:outline-none focus:border-indigo-500"
+                  />
+                </div>
+                <div>
+                  <label className="text-gray-400 block mb-1">LinkedIn URL</label>
+                  <input
+                    type="text"
+                    value={editForm.linkedinUrl}
+                    onChange={(e) => setEditForm({ ...editForm, linkedinUrl: e.target.value })}
+                    className="w-full bg-[#181926] border border-gray-800 rounded-xl p-2.5 text-white focus:outline-none focus:border-indigo-500"
+                  />
+                </div>
+              </div>
+
+              <div className="pt-2 flex justify-end gap-3 border-t border-gray-800">
                 <button
                   type="button"
                   onClick={() => setIsEditingModal(false)}
-                  className="px-4 py-2 rounded-xl text-gray-400 hover:bg-gray-800"
+                  className="px-4 py-2 rounded-xl text-gray-400 hover:text-white"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-bold px-6 py-2 rounded-xl transition shadow"
+                  className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-5 py-2 rounded-xl transition shadow"
                 >
-                  {saving ? 'Saving to Atlas...' : 'Save Profile Changes'}
+                  {saving ? 'Saving...' : 'Save Profile Changes'}
                 </button>
               </div>
             </form>
