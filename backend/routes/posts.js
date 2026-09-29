@@ -1,6 +1,7 @@
 import express from 'express'
 import mongoose from 'mongoose'
 import Post from '../models/Post.js'
+import User from '../models/User.js'
 import { protect } from '../middleware/auth.js'
 
 const router = express.Router()
@@ -12,10 +13,12 @@ const memoryPosts = [
     author: {
       _id: 'user_avinash_1',
       name: 'K. Sai Avinash',
-      email: 'avinash@kmec.edu'
+      email: 'avinash@kmec.edu',
+      profilePicture: ''
     },
     content: '🎉 Welcoming everyone to VISTARA! Excited to introduce our new professional networking platform built with React, Node.js, and MongoDB. #Vistara #KMEC #FullStack',
     imageUrl: 'https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=800&q=80',
+    location: 'KMEC Campus, Hyderabad',
     likes: ['user_avinash_1'],
     comments: [
       {
@@ -26,31 +29,23 @@ const memoryPosts = [
       }
     ],
     createdAt: new Date()
-  },
-  {
-    _id: 'post_2',
-    author: {
-      _id: 'user_anil_2',
-      name: 'V. Anil',
-      email: 'anil@kmec.edu'
-    },
-    content: 'Completed the MongoDB schema models and connection architecture. Ready for testing with 50+ concurrent users! 🚀',
-    imageUrl: '',
-    likes: [],
-    comments: [],
-    createdAt: new Date(Date.now() - 3600000)
   }
 ]
 
-// Create post
+// Create post with device media and location
 router.post('/create', protect, async (req, res) => {
   try {
-    const { content, imageUrl } = req.body
+    const { content, imageUrl, location } = req.body
     if (!content) return res.status(400).json({ message: 'Content is required' })
 
     const isConnected = mongoose.connection.readyState === 1
     if (isConnected) {
-      const post = await Post.create({ author: req.userId, content, imageUrl: imageUrl || '' })
+      const post = await Post.create({
+        author: req.userId,
+        content,
+        imageUrl: imageUrl || '',
+        location: location || ''
+      })
       await post.populate('author', 'name email profilePicture')
       return res.status(201).json(post)
     } else {
@@ -59,10 +54,12 @@ router.post('/create', protect, async (req, res) => {
         author: {
           _id: req.userId,
           name: req.userName || 'K. Sai Avinash',
-          email: req.userEmail || 'avinash@kmec.edu'
+          email: req.userEmail || 'avinash@kmec.edu',
+          profilePicture: ''
         },
         content,
         imageUrl: imageUrl || '',
+        location: location || '',
         likes: [],
         comments: [],
         createdAt: new Date()
@@ -138,7 +135,7 @@ router.post('/:id/comment', protect, async (req, res) => {
       if (!post) return res.status(404).json({ message: 'Post not found' })
       post.comments.push({ user: req.userId, text, createdAt: new Date() })
       await post.save()
-      await post.populate('comments.user', 'name')
+      await post.populate('comments.user', 'name profilePicture')
       return res.json(post.comments)
     } else {
       const post = memoryPosts.find(p => p._id === req.params.id)

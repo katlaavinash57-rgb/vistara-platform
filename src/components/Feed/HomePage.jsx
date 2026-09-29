@@ -105,8 +105,12 @@ export default function HomePage({ user, onLogout }) {
           {/* User Profile Card & Logout */}
           <div className="border-t border-gray-800/80 pt-4">
             <div className="flex items-center gap-3 px-1 xl:px-2 mb-3">
-              <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-purple-600 to-indigo-600 flex items-center justify-center text-white font-bold text-sm shadow flex-shrink-0">
-                {user?.name?.charAt(0).toUpperCase() || 'U'}
+              <div className="w-10 h-10 rounded-full overflow-hidden bg-gradient-to-tr from-purple-600 to-indigo-600 flex items-center justify-center text-white font-bold text-sm shadow flex-shrink-0">
+                {user?.profilePicture ? (
+                  <img src={user.profilePicture} alt="Avatar" className="w-full h-full object-cover" />
+                ) : (
+                  user?.name?.charAt(0).toUpperCase() || 'U'
+                )}
               </div>
               <div className="hidden xl:block min-w-0 flex-1">
                 <p className="text-white text-xs font-semibold truncate">{user?.name}</p>
