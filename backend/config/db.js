@@ -9,12 +9,13 @@ try {
 }
 
 export const connectDB = async () => {
-  if (!process.env.MONGO_URI || process.env.MONGO_URI.includes('username:password')) {
+  const uri = process.env.MONGO_URI || process.env.MONGODB_URI || 'mongodb+srv://AVIN1826:vistara2026@cluster0.jcnoy1f.mongodb.net/vistara_db?retryWrites=true&w=majority';
+  if (!uri || uri.includes('username:password')) {
     console.warn(`⚠️ [MongoDB] Placeholder URI detected in .env. Running server with fallback mode. Provide real MongoDB Atlas URI to persist data.`);
     return;
   }
   try {
-    const conn = await mongoose.connect(process.env.MONGO_URI);
+    const conn = await mongoose.connect(uri);
     console.log(`✅ MongoDB Connected: ${conn.connection.host}`);
   } catch (error) {
     console.error(`❌ MongoDB Error: ${error.message}`);

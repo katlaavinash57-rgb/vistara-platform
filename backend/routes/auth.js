@@ -2,6 +2,7 @@ import express from 'express'
 import bcrypt from 'bcryptjs'
 import jwt from 'jsonwebtoken'
 import mongoose from 'mongoose'
+import axios from 'axios'
 import User from '../models/User.js'
 
 const router = express.Router()
@@ -10,6 +11,62 @@ const router = express.Router()
 const emailOtpStore = new Map() // email -> { otp, expiresAt }
 const phoneOtpStore = new Map() // phoneNumber -> { otp, expiresAt }
 const kycOtpStore = new Map()   // phoneNumber -> { otp, idType, idNumber, expiresAt }
+
+// Helper to dispatch physical SMS to cellular phone via SMS Gateways (Fast2SMS / Twilio)
+const dispatchCellularSms = async (phoneNumber, otp) => {
+  const cleanNumber = phoneNumber.replace(/\D/g, '').slice(-10)
+
+  // 1. Fast2SMS Gateway (Specialized for Indian mobile numbers)
+  if (process.env.FAST2SMS_API_KEY) {
+    try {
+      const response = await axios.post(
+        'https://www.fast2sms.com/dev/bulkV2',
+        {
+          variables_values: otp,
+          route: 'otp',
+          numbers: cleanNumber
+        },
+        {
+          headers: {
+            authorization: process.env.FAST2SMS_API_KEY
+          }
+        }
+      )
+      console.log(`📡 [Fast2SMS Gateway] Real SMS dispatched to cellular carrier for +91 ${cleanNumber}:`, response.data)
+      return { delivered: true, gateway: 'Fast2SMS' }
+    } catch (err) {
+      console.error('⚠️ Fast2SMS dispatch error:', err.response?.data || err.message)
+    }
+  }
+
+  // 2. Twilio SMS Gateway
+  if (process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN && process.env.TWILIO_PHONE_NUMBER) {
+    try {
+      const auth = Buffer.from(`${process.env.TWILIO_ACCOUNT_SID}:${process.env.TWILIO_AUTH_TOKEN}`).toString('base64')
+      const params = new URLSearchParams()
+      params.append('To', `+91${cleanNumber}`)
+      params.append('From', process.env.TWILIO_PHONE_NUMBER)
+      params.append('Body', `Your VISTARA verification code is ${otp}. Valid for 5 minutes. Do not share this code.`)
+
+      await axios.post(
+        `https://api.twilio.com/2010-04-01/Accounts/${process.env.TWILIO_ACCOUNT_SID}/Messages.json`,
+        params,
+        {
+          headers: {
+            Authorization: `Basic ${auth}`,
+            'Content-Type': 'application/x-www-form-urlencoded'
+          }
+        }
+      )
+      console.log(`📡 [Twilio Gateway] Real SMS dispatched to +91 ${cleanNumber}`)
+      return { delivered: true, gateway: 'Twilio' }
+    } catch (err) {
+      console.error('⚠️ Twilio dispatch error:', err.response?.data || err.message)
+    }
+  }
+
+  return { delivered: false, gateway: 'simulated_local' }
+}
 
 // Seed verified core team (Avinash, Jeetaj, Anil)
 export const seedRealTeam = async () => {
@@ -286,10 +343,15 @@ router.post('/send-phone-otp', async (req, res) => {
     console.log(`🔑 Verification Code: ${generatedOtp} (Expires in 5 mins)`)
     console.log(`========================================\n`)
 
+    const smsResult = await dispatchCellularSms(cleanNumber, generatedOtp)
+
     return res.json({
       success: true,
-      message: `SMS OTP dispatched to +91 ${cleanNumber}`,
-      debugOtp: generatedOtp
+      message: smsResult.delivered
+        ? `SMS OTP dispatched via ${smsResult.gateway} directly to +91 ${cleanNumber}`
+        : `SMS OTP generated for +91 ${cleanNumber}`,
+      debugOtp: generatedOtp,
+      gateway: smsResult.gateway
     })
   } catch (err) {
     console.error('Phone OTP send error:', err)
@@ -396,10 +458,15 @@ router.post('/kyc/send-otp', async (req, res) => {
     console.log(`🔑 Verification OTP: ${generatedOtp} (Expires in 5 mins)`)
     console.log(`========================================\n`)
 
+    const smsResult = await dispatchCellularSms(cleanNumber, generatedOtp)
+
     return res.json({
       success: true,
-      message: `Official OTP sent to mobile registered with your ${idType}`,
-      debugOtp: generatedOtp
+      message: smsResult.delivered
+        ? `Official OTP sent via ${smsResult.gateway} directly to +91 ${cleanNumber}`
+        : `Official OTP sent to mobile registered with your ${idType}`,
+      debugOtp: generatedOtp,
+      gateway: smsResult.gateway
     })
   } catch (err) {
     console.error('KYC OTP error:', err)
