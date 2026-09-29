@@ -3,6 +3,7 @@ import {
   FiHome,
   FiUser,
   FiUsers,
+  FiBriefcase,
   FiFileText,
   FiShield,
   FiLogOut,
@@ -16,6 +17,7 @@ import ProfilePage from '../Profile/ProfilePage'
 import ConnectionsPage from '../Connections/ConnectionsPage'
 import ResumePage from '../Resume/ResumePage'
 import AdminDashboard from '../Admin/AdminDashboard'
+import JobsPage from '../Jobs/JobsPage'
 
 export default function HomePage({ user, onLogout }) {
   const [activeTab, setActiveTab] = useState('home')
@@ -24,6 +26,7 @@ export default function HomePage({ user, onLogout }) {
     { id: 'home', label: 'Feed', icon: FiHome },
     { id: 'profile', label: 'Profile', icon: FiUser },
     { id: 'connections', label: 'Network', icon: FiUsers },
+    { id: 'jobs', label: 'Jobs & Internships', icon: FiBriefcase },
     { id: 'resume', label: 'Resume', icon: FiFileText },
   ]
 
@@ -40,6 +43,8 @@ export default function HomePage({ user, onLogout }) {
         return <ProfilePage user={user} />
       case 'connections':
         return <ConnectionsPage user={user} />
+      case 'jobs':
+        return <JobsPage user={user} />
       case 'resume':
         return <ResumePage user={user} />
       case 'admin':
