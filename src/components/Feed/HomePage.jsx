@@ -19,6 +19,8 @@ import ResumePage from '../Resume/ResumePage'
 import AdminDashboard from '../Admin/AdminDashboard'
 import JobsPage from '../Jobs/JobsPage'
 
+import SearchBar from '../Search/SearchBar'
+
 export default function HomePage({ user, onLogout }) {
   const [activeTab, setActiveTab] = useState('home')
 
@@ -119,16 +121,20 @@ export default function HomePage({ user, onLogout }) {
         {/* 2. Center Column: Main Interactive Content */}
         <main className="ml-20 xl:ml-64 flex-1 min-h-screen border-r border-gray-800 max-w-2xl px-4 py-6">
           {/* Top Sticky Header */}
-          <header className="sticky top-0 z-10 bg-black/80 backdrop-blur border-b border-gray-800 pb-3 mb-6 flex items-center justify-between">
+          <header className="sticky top-0 z-30 bg-black/90 backdrop-blur-md border-b border-gray-800 pb-3 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <h2 className="text-lg font-bold text-white capitalize">
                 {activeTab === 'home' ? 'Home Feed' : activeTab}
               </h2>
               <p className="text-xs text-gray-500">Keshav Memorial Engineering College Network</p>
             </div>
-            <button className="text-gray-400 hover:text-white p-2 rounded-full hover:bg-gray-800 transition">
-              <FiBell size={20} />
-            </button>
+
+            <div className="flex items-center gap-3 flex-1 sm:max-w-xs justify-end">
+              <SearchBar onNavigate={setActiveTab} user={user} />
+              <button className="text-gray-400 hover:text-white p-2 rounded-full hover:bg-gray-800 transition flex-shrink-0">
+                <FiBell size={20} />
+              </button>
+            </div>
           </header>
 
           {/* Module Content */}

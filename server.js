@@ -7,6 +7,7 @@ import profileRoutes from './backend/routes/profile.js'
 import postRoutes from './backend/routes/posts.js'
 import connectionRoutes from './backend/routes/connections.js'
 import jobRoutes from './backend/routes/jobs.js'
+import searchRoutes from './backend/routes/search.js'
 
 dotenv.config()
 
@@ -26,6 +27,7 @@ app.use('/api/profile', profileRoutes)
 app.use('/api/posts', postRoutes)
 app.use('/api/connections', connectionRoutes)
 app.use('/api/jobs', jobRoutes)
+app.use('/api/search', searchRoutes)
 
 // Health Check
 app.get('/', (req, res) => {
