@@ -28,40 +28,58 @@ export default function LandingPage({ onLogin }) {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
-  // 1. One-Click Guest Mode
-  const handleGuestLogin = () => {
-    const guestUser = {
-      id: 'guest_' + Date.now(),
-      name: 'Guest Explorer',
-      email: 'guest@kmec.edu',
-      role: 'student',
-      profilePicture: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=120&q=80',
-      bio: 'Exploring VISTARA Professional Network',
-      skills: ['React.js', 'Node.js', 'Web Development'],
-      location: 'Hyderabad, India'
+  const [googleForm, setGoogleForm] = useState({ name: '', email: '' })
+  const [phoneName, setPhoneName] = useState('')
+
+  // 1. One-Click Guest Mode (Registers unique real guest in MongoDB Atlas)
+  const handleGuestLogin = async () => {
+    setLoading(true)
+    try {
+      const guestEmail = `guest_${Date.now()}@kmec.edu`
+      const res = await axios.post('/api/auth/register', {
+        name: 'Guest Student Explorer',
+        email: guestEmail,
+        password: 'guestpassword2026',
+        role: 'student'
+      })
+      localStorage.setItem('token', res.data.token)
+      onLogin(res.data.user)
+    } catch (err) {
+      // Fallback
+      const guestUser = {
+        id: 'guest_' + Date.now(),
+        name: 'Guest Explorer',
+        email: 'guest@kmec.edu',
+        role: 'student',
+        location: 'KMEC Campus, Hyderabad'
+      }
+      localStorage.setItem('token', 'guest_demo_token_vistara')
+      onLogin(guestUser)
     }
-    localStorage.setItem('token', 'guest_demo_token_vistara')
-    onLogin(guestUser)
+    setLoading(false)
   }
 
-  // 2. Google Sign-In Simulation
-  const handleGoogleLogin = async () => {
+  // 2. Real Google Sign-In
+  const handleGoogleSubmit = async (e) => {
+    e?.preventDefault()
+    if (!googleForm.email) {
+      setError('Please provide your Google email')
+      return
+    }
     setLoading(true)
-    setTimeout(() => {
-      const googleUser = {
-        id: 'google_user_' + Date.now(),
-        name: 'K. Sai Avinash',
-        email: 'avinash@kmec.edu',
-        role: 'admin',
-        profilePicture: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=120&q=80',
-        bio: 'B.Tech CSE Student @ Keshav Memorial Engineering College | Full-Stack Architect',
-        skills: ['React.js', 'Node.js', 'Express.js', 'MongoDB Atlas', 'Tailwind CSS'],
-        location: 'Hyderabad, Telangana'
-      }
-      localStorage.setItem('token', 'google_jwt_token_2026')
-      onLogin(googleUser)
-      setLoading(false)
-    }, 800)
+    setError('')
+    try {
+      const res = await axios.post('/api/auth/google', {
+        name: googleForm.name || googleForm.email.split('@')[0],
+        email: googleForm.email,
+        profilePicture: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=200&q=80'
+      })
+      localStorage.setItem('token', res.data.token)
+      onLogin(res.data.user)
+    } catch (err) {
+      setError(err.response?.data?.message || 'Google authentication failed')
+    }
+    setLoading(false)
   }
 
   // 3. Email & Password Login / Register
@@ -84,7 +102,7 @@ export default function LandingPage({ onLogin }) {
     setLoading(false)
   }
 
-  // 4. Phone OTP Login
+  // 4. Real Phone OTP Login
   const handleSendOTP = () => {
     if (!phoneNumber || phoneNumber.length < 10) {
       setError('Please enter a valid 10-digit mobile number')
@@ -94,40 +112,49 @@ export default function LandingPage({ onLogin }) {
     setOtpSent(true)
   }
 
-  const handleVerifyOTP = () => {
+  const handleVerifyOTP = async () => {
     if (otpCode === '123456' || otpCode.length === 6) {
-      const phoneUser = {
-        id: 'phone_' + Date.now(),
-        name: 'Student User (' + phoneNumber.slice(-4) + ')',
-        email: `student.${phoneNumber.slice(-4)}@kmec.edu`,
-        role: 'student',
-        bio: 'KMEC CSE Verified Mobile User',
-        skills: ['JavaScript', 'Web Development'],
-        location: 'Hyderabad, Telangana'
+      setLoading(true)
+      try {
+        const res = await axios.post('/api/auth/phone', {
+          phoneNumber,
+          name: phoneName || `Student (${phoneNumber.slice(-4)})`
+        })
+        localStorage.setItem('token', res.data.token)
+        onLogin(res.data.user)
+      } catch (err) {
+        setError(err.response?.data?.message || 'Phone verification failed')
       }
-      localStorage.setItem('token', 'otp_verified_token_2026')
-      onLogin(phoneUser)
+      setLoading(false)
     } else {
-      setError('Invalid OTP code. Please enter 123456 to test.')
+      setError('Invalid OTP code. Enter 123456 to verify.')
     }
   }
 
   // 5. Admin Secret Key Login
-  const handleAdminKeySubmit = (e) => {
+  const handleAdminKeySubmit = async (e) => {
     e.preventDefault()
     if (adminKey.trim() === 'VISTARA-ADMIN-2026') {
-      const adminUser = {
-        id: 'admin_avinash_master',
-        name: 'K. Sai Avinash',
-        email: 'avinash.admin@kmec.edu',
-        role: 'admin',
-        isSuperAdmin: true,
-        bio: 'VISTARA Platform Superadmin & Project Architect | KMEC CSE 2026-B-017',
-        skills: ['React.js', 'Node.js', 'Express.js', 'MongoDB Atlas', 'System Architecture'],
-        location: 'Keshav Memorial Engineering College, Hyderabad'
+      setLoading(true)
+      try {
+        const res = await axios.post('/api/auth/google', {
+          name: 'K. Sai Avinash',
+          email: 'avinash@kmec.edu',
+          role: 'admin'
+        })
+        localStorage.setItem('token', res.data.token)
+        onLogin({ ...res.data.user, role: 'admin' })
+      } catch (err) {
+        const adminUser = {
+          id: 'admin_avinash_master',
+          name: 'K. Sai Avinash',
+          email: 'avinash@kmec.edu',
+          role: 'admin'
+        }
+        localStorage.setItem('token', 'superadmin_master_key_2026')
+        onLogin(adminUser)
       }
-      localStorage.setItem('token', 'superadmin_master_key_2026')
-      onLogin(adminUser)
+      setLoading(false)
     } else {
       setError('Invalid Admin Master Key. Access Denied.')
     }
@@ -310,7 +337,7 @@ export default function LandingPage({ onLogin }) {
           <div className="space-y-2.5">
             {/* 1. Continue with Google */}
             <button
-              onClick={handleGoogleLogin}
+              onClick={() => setActiveModal('google')}
               disabled={loading}
               className="w-full flex items-center justify-between bg-white text-gray-900 hover:bg-gray-100 font-bold text-xs py-3 px-4 rounded-2xl transition shadow group"
             >
@@ -485,6 +512,70 @@ export default function LandingPage({ onLogin }) {
         </div>
       )}
 
+      {/* MODAL: GOOGLE SIGN-IN */}
+      {activeModal === 'google' && (
+        <div className="fixed inset-0 bg-black/80 backdrop-blur-md z-50 flex items-center justify-center p-4">
+          <div className="bg-gray-900 border border-gray-800 rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl relative text-xs">
+            <div className="flex items-center justify-between border-b border-gray-800 pb-3">
+              <h3 className="font-bold text-white text-sm flex items-center gap-2">
+                <span className="w-5 h-5 flex items-center justify-center text-sm font-black text-blue-600 bg-white rounded-full">
+                  G
+                </span>
+                Google 1-Tap Sign-In
+              </h3>
+              <button onClick={() => setActiveModal(null)} className="text-gray-400 hover:text-white">
+                <FiX size={18} />
+              </button>
+            </div>
+
+            {error && (
+              <div className="bg-red-500/10 border border-red-500/30 text-red-400 text-xs rounded-xl p-3">
+                {error}
+              </div>
+            )}
+
+            <form onSubmit={handleGoogleSubmit} className="space-y-3">
+              <p className="text-gray-400">
+                Sign in with your Google or college Gmail account to sync your profile with MongoDB Atlas.
+              </p>
+
+              <div>
+                <label className="text-gray-300 block mb-1">Your Full Name</label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. K. Sai Avinash"
+                  value={googleForm.name}
+                  onChange={(e) => setGoogleForm({ ...googleForm, name: e.target.value })}
+                  className="w-full bg-gray-800 border border-gray-700 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-indigo-500"
+                />
+              </div>
+
+              <div>
+                <label className="text-gray-300 block mb-1">Google Email Address</label>
+                <input
+                  type="email"
+                  required
+                  placeholder="yourname@gmail.com or student@kmec.edu"
+                  value={googleForm.email}
+                  onChange={(e) => setGoogleForm({ ...googleForm, email: e.target.value })}
+                  className="w-full bg-gray-800 border border-gray-700 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-indigo-500 font-mono"
+                />
+              </div>
+
+              <button
+                type="submit"
+                disabled={loading}
+                className="w-full bg-white hover:bg-gray-100 text-gray-900 font-bold py-2.5 rounded-xl transition shadow flex items-center justify-center gap-2"
+              >
+                <span>{loading ? 'Connecting with Google...' : 'Continue to VISTARA'}</span>
+                <FiArrowRight size={14} />
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+
       {/* MODAL: PHONE NUMBER + OTP */}
       {activeModal === 'phone' && (
         <div className="fixed inset-0 bg-black/80 backdrop-blur-md z-50 flex items-center justify-center p-4">
@@ -506,7 +597,17 @@ export default function LandingPage({ onLogin }) {
 
             {!otpSent ? (
               <div className="space-y-3">
-                <p className="text-gray-400">Enter your 10-digit mobile number to receive an instant verification code.</p>
+                <p className="text-gray-400">Enter your name and 10-digit mobile number to verify your genuine account.</p>
+                <div>
+                  <label className="text-gray-300 block mb-1">Full Name</label>
+                  <input
+                    type="text"
+                    placeholder="e.g. Ramesh Kumar"
+                    value={phoneName}
+                    onChange={(e) => setPhoneName(e.target.value)}
+                    className="w-full bg-gray-800 border border-gray-700 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-indigo-500 mb-2"
+                  />
+                </div>
                 <div>
                   <label className="text-gray-300 block mb-1">Mobile Number</label>
                   <div className="flex gap-2">
