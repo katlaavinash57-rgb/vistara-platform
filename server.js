@@ -1,4 +1,6 @@
 import express from 'express'
+import http from 'http'
+import { Server } from 'socket.io'
 import cors from 'cors'
 import dotenv from 'dotenv'
 import { connectDB } from './backend/config/db.js'
@@ -8,10 +10,20 @@ import postRoutes from './backend/routes/posts.js'
 import connectionRoutes from './backend/routes/connections.js'
 import jobRoutes from './backend/routes/jobs.js'
 import searchRoutes from './backend/routes/search.js'
+import messageRoutes from './backend/routes/messages.js'
 
 dotenv.config()
 
 const app = express()
+const server = http.createServer(app)
+
+// Real-Time WebSockets with Socket.io
+const io = new Server(server, {
+  cors: {
+    origin: '*',
+    methods: ['GET', 'POST']
+  }
+})
 
 // Connect Database
 connectDB()
@@ -28,13 +40,27 @@ app.use('/api/posts', postRoutes)
 app.use('/api/connections', connectionRoutes)
 app.use('/api/jobs', jobRoutes)
 app.use('/api/search', searchRoutes)
+app.use('/api/messages', messageRoutes)
+
+// Socket.io Real-time Handlers
+io.on('connection', (socket) => {
+  socket.on('join_user', (userId) => {
+    socket.join(userId)
+  })
+
+  socket.on('send_direct_message', (data) => {
+    if (data.recipientId) {
+      io.to(data.recipientId).emit('receive_direct_message', data)
+    }
+  })
+})
 
 // Health Check
 app.get('/', (req, res) => {
-  res.json({ message: 'VISTARA API is running!' })
+  res.json({ message: 'VISTARA Real-Time API is running!' })
 })
 
 const PORT = process.env.PORT || 5000
-app.listen(PORT, () => {
-  console.log(`✅ VISTARA Server running on port ${PORT}`)
+server.listen(PORT, () => {
+  console.log(`✅ VISTARA Real-Time Server running on port ${PORT}`)
 })

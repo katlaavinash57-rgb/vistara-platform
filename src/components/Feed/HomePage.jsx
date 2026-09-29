@@ -10,7 +10,8 @@ import {
   FiBell,
   FiTrendingUp,
   FiAward,
-  FiExternalLink
+  FiExternalLink,
+  FiMessageSquare
 } from 'react-icons/fi'
 import Feed from './Feed'
 import ProfilePage from '../Profile/ProfilePage'
@@ -18,6 +19,7 @@ import ConnectionsPage from '../Connections/ConnectionsPage'
 import ResumePage from '../Resume/ResumePage'
 import AdminDashboard from '../Admin/AdminDashboard'
 import JobsPage from '../Jobs/JobsPage'
+import MessagesPage from '../Messages/MessagesPage'
 
 import SearchBar from '../Search/SearchBar'
 
@@ -28,6 +30,7 @@ export default function HomePage({ user, onLogout }) {
     { id: 'home', label: 'Feed', icon: FiHome },
     { id: 'profile', label: 'Profile', icon: FiUser },
     { id: 'connections', label: 'Network', icon: FiUsers },
+    { id: 'messages', label: 'Messaging', icon: FiMessageSquare },
     { id: 'jobs', label: 'Jobs & Internships', icon: FiBriefcase },
     { id: 'resume', label: 'Resume', icon: FiFileText },
   ]
@@ -45,6 +48,8 @@ export default function HomePage({ user, onLogout }) {
         return <ProfilePage user={user} />
       case 'connections':
         return <ConnectionsPage user={user} />
+      case 'messages':
+        return <MessagesPage user={user} />
       case 'jobs':
         return <JobsPage user={user} />
       case 'resume':
