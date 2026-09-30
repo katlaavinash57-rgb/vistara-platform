@@ -15,7 +15,8 @@ import {
   FiPlus,
   FiSmile,
   FiMoreHorizontal,
-  FiGlobe
+  FiGlobe,
+  FiTrash2
 } from 'react-icons/fi'
 
 export default function Feed({ user, onNavigate }) {
@@ -100,8 +101,9 @@ export default function Feed({ user, onNavigate }) {
       reader.onloadend = () => {
         const newStory = {
           id: 'story_' + Date.now(),
+          userId: user?.id || user?._id || 'user_local',
           name: user?.name || 'You',
-          avatar: user?.profilePicture || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=150&q=80',
+          avatar: user?.profilePicture || '',
           color: 'from-amber-400 via-pink-500 to-purple-600',
           media: reader.result,
           caption: 'Shared from device · KMEC Campus',
@@ -113,6 +115,29 @@ export default function Feed({ user, onNavigate }) {
         setSelectedStory(newStory)
       }
       reader.readAsDataURL(file)
+    }
+  }
+
+  // Handle Delete Story
+  const handleDeleteStory = (storyId) => {
+    if (!window.confirm('Are you sure you want to delete this story?')) return
+    const updated = storiesList.filter(s => s.id !== storyId)
+    setStoriesList(updated)
+    localStorage.setItem('vistara_stories', JSON.stringify(updated))
+    setSelectedStory(null)
+  }
+
+  // Handle Delete Post
+  const handleDeletePost = async (postId) => {
+    if (!window.confirm('Are you sure you want to delete this post?')) return
+    try {
+      const token = localStorage.getItem('token')
+      await axios.delete(`/api/posts/${postId}`, {
+        headers: { Authorization: `Bearer ${token}` }
+      })
+      setPosts(prev => prev.filter(p => p._id !== postId))
+    } catch (err) {
+      alert(err.response?.data?.message || 'Error deleting post')
     }
   }
 
@@ -472,9 +497,20 @@ export default function Feed({ user, onNavigate }) {
                       </div>
                     </div>
 
-                    <button className="text-gray-500 hover:text-white p-1 rounded-full transition">
-                      <FiMoreHorizontal size={18} />
-                    </button>
+                    <div className="flex items-center gap-1">
+                      {(post.author?._id === (user?.id || user?._id) || post.author?.email === user?.email) && (
+                        <button
+                          onClick={() => handleDeletePost(post._id)}
+                          title="Delete Post"
+                          className="text-gray-500 hover:text-red-400 p-1.5 rounded-lg hover:bg-red-500/10 transition"
+                        >
+                          <FiTrash2 size={16} />
+                        </button>
+                      )}
+                      <button className="text-gray-500 hover:text-white p-1 rounded-full transition">
+                        <FiMoreHorizontal size={18} />
+                      </button>
+                    </div>
                   </div>
 
                   {/* Post Text Description */}
@@ -602,12 +638,23 @@ export default function Feed({ user, onNavigate }) {
                   </div>
                 </div>
 
-                <button
-                  onClick={() => setSelectedStory(null)}
-                  className="text-white/80 hover:text-white p-1 rounded-full bg-black/40 hover:bg-black/80 transition"
-                >
-                  <FiX size={18} />
-                </button>
+                <div className="flex items-center gap-2">
+                  {(selectedStory.userId === (user?.id || user?._id) || selectedStory.name === (user?.name || 'You')) && (
+                    <button
+                      onClick={() => handleDeleteStory(selectedStory.id)}
+                      title="Delete Story"
+                      className="text-white/80 hover:text-red-400 p-1.5 rounded-full bg-black/40 hover:bg-red-500/20 transition"
+                    >
+                      <FiTrash2 size={16} />
+                    </button>
+                  )}
+                  <button
+                    onClick={() => setSelectedStory(null)}
+                    className="text-white/80 hover:text-white p-1 rounded-full bg-black/40 hover:bg-black/80 transition"
+                  >
+                    <FiX size={18} />
+                  </button>
+                </div>
               </div>
             </div>
 

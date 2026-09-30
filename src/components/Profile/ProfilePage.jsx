@@ -18,7 +18,8 @@ import {
   FiStar,
   FiX,
   FiExternalLink,
-  FiCheckCircle
+  FiCheckCircle,
+  FiTrash2
 } from 'react-icons/fi'
 
 const TECHNICAL_SKILLS_DATA = [
@@ -43,21 +44,23 @@ const TECHNICAL_SKILLS_DATA = [
 ]
 
 export default function ProfilePage({ user }) {
-  const [profile, setProfile] = useState({
-    name: user?.name || 'K. Sai Avinash',
-    email: user?.email || 'avinash.22cse@kmec.edu.in',
-    profilePicture: user?.profilePicture || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=300&q=80',
-    coverImage: 'https://images.unsplash.com/photo-1562774053-701939374585?auto=format&fit=crop&w=1200&q=80',
-    rollNumber: user?.rollNumber || '245523733095',
-    department: 'CSE - Section B',
-    institution: 'Keshav Memorial Engineering College',
-    bio: 'Computer Science Engineering Student | Passionate about AI, Full Stack Development & Building Real World Solutions. Exploring Technology | Developing Projects | Always Learning | Open to Collaborations & Opportunities.',
-    location: 'Hyderabad, Telangana',
-    githubUrl: 'https://github.com/katlaavinash57-rgb',
-    linkedinUrl: 'https://linkedin.com/in/sai-avinash-katla',
-    vistaraScore: 88,
-    profileViews: 184,
-    connectionsCount: 48
+  const [profile, setProfile] = useState(() => {
+    return {
+      name: user?.name || 'KMEC Student',
+      email: user?.email || '',
+      profilePicture: user?.profilePicture || '',
+      coverImage: user?.coverImage || 'https://images.unsplash.com/photo-1562774053-701939374585?auto=format&fit=crop&w=1200&q=80',
+      rollNumber: user?.rollNumber || '',
+      department: user?.department || 'CSE',
+      institution: user?.institution || 'Keshav Memorial Engineering College',
+      bio: user?.bio || '',
+      location: user?.location || 'Hyderabad, Telangana',
+      githubUrl: user?.githubUrl || '',
+      linkedinUrl: user?.linkedinUrl || '',
+      vistaraScore: user?.vistaraScore || 75,
+      profileViews: user?.profileViews || 0,
+      connectionsCount: user?.connections?.length || 0
+    }
   })
 
   const [activeSkillCategory, setActiveSkillCategory] = useState('All')
@@ -119,6 +122,30 @@ export default function ProfilePage({ user }) {
         }
       }
       reader.readAsDataURL(file)
+    }
+  }
+
+  // Handle Profile Picture (DP) Removal / Deletion
+  const handleRemoveDP = async () => {
+    if (!profile.profilePicture) return
+    if (!window.confirm('Are you sure you want to remove your profile picture?')) return
+
+    setProfile(prev => ({ ...prev, profilePicture: '' }))
+    setEditForm(prev => ({ ...prev, profilePicture: '' }))
+
+    try {
+      const token = localStorage.getItem('token')
+      await axios.put(
+        '/api/profile/update',
+        { profilePicture: '' },
+        { headers: { Authorization: `Bearer ${token}` } }
+      )
+      const savedUser = JSON.parse(localStorage.getItem('vistara_user') || '{}')
+      savedUser.profilePicture = ''
+      localStorage.setItem('vistara_user', JSON.stringify(savedUser))
+      alert('Profile picture removed successfully!')
+    } catch (err) {
+      console.warn('Profile DP removed locally:', err.message)
     }
   }
 
@@ -220,15 +247,27 @@ export default function ProfilePage({ user }) {
                   profile.name.charAt(0)
                 )}
               </div>
-              {/* Device DP Upload Button Trigger */}
-              <button
-                type="button"
-                onClick={() => dpInputRef.current?.click()}
-                className="absolute bottom-1 right-1 bg-indigo-600 hover:bg-indigo-500 text-white p-2 rounded-full border-2 border-[#12131C] shadow-lg transition"
-                title="Upload Profile Picture from Device"
-              >
-                <FiCamera size={15} />
-              </button>
+              {/* Device DP Upload & Delete Button Triggers */}
+              <div className="absolute bottom-1 right-0 flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => dpInputRef.current?.click()}
+                  className="bg-indigo-600 hover:bg-indigo-500 text-white p-2 rounded-full border-2 border-[#12131C] shadow-lg transition"
+                  title="Upload / Change Profile Picture"
+                >
+                  <FiCamera size={14} />
+                </button>
+                {profile.profilePicture && (
+                  <button
+                    type="button"
+                    onClick={handleRemoveDP}
+                    className="bg-red-600 hover:bg-red-500 text-white p-2 rounded-full border-2 border-[#12131C] shadow-lg transition"
+                    title="Remove Profile Picture"
+                  >
+                    <FiTrash2 size={14} />
+                  </button>
+                )}
+              </div>
             </div>
 
             {/* Profile Metrics Widget (Matches media_1790720332807.jpg) */}

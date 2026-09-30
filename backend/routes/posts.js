@@ -155,4 +155,28 @@ router.post('/:id/comment', protect, async (req, res) => {
   }
 })
 
+// Delete post
+router.delete('/:id', protect, async (req, res) => {
+  try {
+    const isConnected = mongoose.connection.readyState === 1
+    if (isConnected) {
+      const post = await Post.findById(req.params.id)
+      if (!post) return res.status(404).json({ message: 'Post not found' })
+      if (post.author.toString() !== req.userId && req.userRole !== 'admin') {
+        return res.status(403).json({ message: 'Not authorized to delete this post' })
+      }
+      await Post.findByIdAndDelete(req.params.id)
+      return res.json({ message: 'Post deleted successfully', postId: req.params.id })
+    } else {
+      const index = memoryPosts.findIndex(p => p._id === req.params.id)
+      if (index === -1) return res.status(404).json({ message: 'Post not found' })
+      memoryPosts.splice(index, 1)
+      return res.json({ message: 'Post deleted successfully', postId: req.params.id })
+    }
+  } catch (err) {
+    console.error('Delete post error:', err)
+    res.status(500).json({ message: 'Server error' })
+  }
+})
+
 export default router

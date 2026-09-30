@@ -5,17 +5,20 @@ import { FiUserPlus, FiCheck, FiUsers, FiClock } from 'react-icons/fi'
 export default function ConnectionsPage({ user }) {
   const [pending, setPending] = useState([])
   const [discover, setDiscover] = useState([])
+  const [myConnections, setMyConnections] = useState([])
   const [sentRequests, setSentRequests] = useState([])
 
   const fetchData = async () => {
     try {
       const token = localStorage.getItem('token')
-      const [pendingRes, discoverRes] = await Promise.all([
+      const [pendingRes, discoverRes, myConnsRes] = await Promise.all([
         axios.get('/api/connections/pending', { headers: { Authorization: `Bearer ${token}` } }),
-        axios.get('/api/connections/discover', { headers: { Authorization: `Bearer ${token}` } })
+        axios.get('/api/connections/discover', { headers: { Authorization: `Bearer ${token}` } }),
+        axios.get('/api/connections/my-connections', { headers: { Authorization: `Bearer ${token}` } }).catch(() => ({ data: [] }))
       ])
       setPending(pendingRes.data || [])
       setDiscover(discoverRes.data || [])
+      setMyConnections(myConnsRes.data || [])
     } catch (err) {
       console.error('Error fetching connections:', err)
     }
@@ -40,6 +43,7 @@ export default function ConnectionsPage({ user }) {
       const token = localStorage.getItem('token')
       await axios.put(`/api/connections/accept/${requestId}`, {}, { headers: { Authorization: `Bearer ${token}` } })
       setPending(pending.filter(p => p._id !== requestId))
+      fetchData()
       alert('Connection accepted!')
     } catch (err) {
       console.error('Accept error:', err)
@@ -61,7 +65,7 @@ export default function ConnectionsPage({ user }) {
             </p>
           </div>
           <div className="text-right">
-            <span className="text-3xl font-extrabold text-white">48</span>
+            <span className="text-3xl font-extrabold text-white">{myConnections.length}</span>
             <p className="text-xs text-indigo-300">Active Connections</p>
           </div>
         </div>

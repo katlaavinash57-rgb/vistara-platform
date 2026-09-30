@@ -7,20 +7,8 @@ import { memoryUsers } from './auth.js'
 
 const router = express.Router()
 
-const memoryConnections = [
-  {
-    _id: 'conn_1',
-    sender: {
-      _id: 'user_jeetaj_3',
-      name: 'A. Jeetaj',
-      email: 'jeetaj@kmec.edu',
-      role: 'student'
-    },
-    receiver: 'user_avinash_1',
-    status: 'pending',
-    createdAt: new Date()
-  }
-]
+// In-memory fallback connection store (empty by default for real user data)
+const memoryConnections = []
 
 // Send connection request
 router.post('/send/:id', protect, async (req, res) => {
@@ -72,7 +60,28 @@ router.get('/pending', protect, async (req, res) => {
         .populate('sender', 'name email profilePicture')
       return res.json(requests)
     } else {
-      return res.json(memoryConnections.filter(c => c.status === 'pending'))
+      return res.json(memoryConnections.filter(c => c.receiver === req.userId && c.status === 'pending'))
+    }
+  } catch (err) {
+    res.status(500).json({ message: 'Server error' })
+  }
+})
+
+// Get user's accepted connections & count
+router.get('/my-connections', protect, async (req, res) => {
+  try {
+    const isConnected = mongoose.connection.readyState === 1
+    if (isConnected) {
+      const conns = await Connection.find({
+        $or: [{ sender: req.userId }, { receiver: req.userId }],
+        status: 'accepted'
+      }).populate('sender receiver', 'name email profilePicture role department')
+      return res.json(conns)
+    } else {
+      const conns = memoryConnections.filter(
+        c => (c.sender?._id === req.userId || c.receiver === req.userId) && c.status === 'accepted'
+      )
+      return res.json(conns)
     }
   } catch (err) {
     res.status(500).json({ message: 'Server error' })
