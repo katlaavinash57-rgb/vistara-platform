@@ -45,7 +45,7 @@ export default function LandingPage({ onLogin }) {
     setLoading(true)
     try {
       const guestEmail = `guest_${Date.now()}@kmec.edu`
-      const res = await axios.post('/api/auth/register', {
+      const res = await axios.post('http://localhost:5000/api/auth/register', {
         name: 'Guest Student Explorer',
         email: guestEmail,
         password: 'guestpassword2026',
@@ -78,7 +78,7 @@ export default function LandingPage({ onLogin }) {
     setLoading(true)
     setError('')
     try {
-      const res = await axios.post('/api/auth/google', {
+      const res = await axios.post('http://localhost:5000/api/auth/google', {
         name: googleForm.name || googleForm.email.split('@')[0],
         email: googleForm.email,
         profilePicture: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=200&q=80'
@@ -121,7 +121,7 @@ export default function LandingPage({ onLogin }) {
     setError('')
     setLoading(true)
     try {
-      const res = await axios.post('/api/auth/send-phone-otp', {
+      const res = await axios.post('http://localhost:5000/api/auth/send-phone-otp', {
         phoneNumber: cleanNumber.slice(-10)
       })
       setOtpSent(true)
@@ -147,7 +147,7 @@ export default function LandingPage({ onLogin }) {
     setError('')
     setLoading(true)
     try {
-      const res = await axios.post('/api/auth/send-whatsapp-otp', {
+      const res = await axios.post('http://localhost:5000/api/auth/send-whatsapp-otp', {
         phoneNumber: cleanNumber.slice(-10)
       })
       setOtpSent(true)
@@ -174,7 +174,7 @@ export default function LandingPage({ onLogin }) {
     setLoading(true)
     try {
       const cleanNumber = phoneNumber.replace(/\D/g, '').slice(-10)
-      const res = await axios.post('/api/auth/verify-phone-otp', {
+      const res = await axios.post('http://localhost:5000/api/auth/verify-phone-otp', {
         phoneNumber: cleanNumber,
         otp: otpCode.trim(),
         name: phoneName || `Student (${cleanNumber.slice(-4)})`
@@ -198,7 +198,7 @@ export default function LandingPage({ onLogin }) {
     setError('')
     setLoading(true)
     try {
-      const res = await axios.post('/api/auth/send-email-otp', {
+      const res = await axios.post('http://localhost:5000/api/auth/send-email-otp', {
         email: emailOtpEmail.trim()
       })
       setEmailOtpSent(true)
@@ -221,7 +221,7 @@ export default function LandingPage({ onLogin }) {
     setError('')
     setLoading(true)
     try {
-      const res = await axios.post('/api/auth/verify-email-otp', {
+      const res = await axios.post('http://localhost:5000/api/auth/verify-email-otp', {
         email: emailOtpEmail.trim(),
         otp: emailOtp.trim(),
         name: emailOtpName || emailOtpEmail.split('@')[0]
@@ -241,7 +241,7 @@ export default function LandingPage({ onLogin }) {
     if (adminKey.trim() === 'VISTARA-ADMIN-2026') {
       setLoading(true)
       try {
-        const res = await axios.post('/api/auth/google', {
+        const res = await axios.post('http://localhost:5000/api/auth/google', {
           name: 'K. Sai Avinash',
           email: 'avinash@kmec.edu',
           role: 'admin'
@@ -743,38 +743,20 @@ export default function LandingPage({ onLogin }) {
                     />
                   </div>
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
-                  <button
-                    type="button"
-                    disabled={loading}
-                    onClick={handleSendWhatsAppOTP}
-                    className="w-full bg-[#25D366] hover:bg-[#1ebd5b] disabled:opacity-50 text-white font-bold py-2.5 px-3 rounded-xl transition shadow flex items-center justify-center gap-1.5"
-                  >
-                    <span>📲 Send via WhatsApp</span>
-                  </button>
+                <div className="pt-1">
                   <button
                     type="button"
                     disabled={loading}
                     onClick={handleSendOTP}
                     className="w-full bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-bold py-2.5 px-3 rounded-xl transition shadow flex items-center justify-center gap-1.5"
                   >
-                    <span>💬 Send via SMS</span>
+                    <span>💬 Send 6-Digit SMS OTP</span>
                   </button>
                 </div>
               </div>
             ) : (
               <div className="space-y-3">
-                {phoneWhatsappUrl && (
-                  <a
-                    href={phoneWhatsappUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="w-full bg-[#25D366] hover:bg-[#1ebd5b] text-white font-bold py-2 px-3 rounded-xl transition shadow flex items-center justify-center gap-2 text-center"
-                  >
-                    <span>📲 Tap to View Code in WhatsApp</span>
-                    <FiArrowRight size={14} />
-                  </a>
-                )}
+                
                 {phoneDebugOtp ? (
                   <div className="p-3 rounded-xl bg-indigo-950/40 border border-indigo-500/20 text-indigo-300 text-[11px]">
                     ⚡ <strong>Live OTP Code:</strong> <code className="bg-black/50 px-2 py-0.5 rounded text-white font-mono text-sm tracking-widest">{phoneDebugOtp}</code>
@@ -877,16 +859,9 @@ export default function LandingPage({ onLogin }) {
               </form>
             ) : (
               <form onSubmit={handleVerifyEmailOTP} className="space-y-3">
-                {emailDebugOtp ? (
-                  <div className="p-3 rounded-xl bg-emerald-950/40 border border-emerald-500/30 text-emerald-300 text-[11px]">
-                    ⚡ <strong>Live Email Code:</strong> <code className="bg-black/50 px-2 py-0.5 rounded text-white font-mono text-sm tracking-widest">{emailDebugOtp}</code>
-                    <span className="text-[10px] text-emerald-400 block mt-0.5">(Valid for 5 minutes · Sent to {emailOtpEmail})</span>
-                  </div>
-                ) : (
-                  <div className="p-3 rounded-xl bg-emerald-950/40 border border-emerald-500/30 text-emerald-300 text-[11px]">
-                    ✓ Secure verification code sent to <strong>{emailOtpEmail}</strong>.
-                  </div>
-                )}
+                <div className="p-3 rounded-xl bg-emerald-950/40 border border-emerald-500/30 text-emerald-300 text-[11px]">
+                  ✓ A 6-digit verification code has been dispatched directly to <strong>{emailOtpEmail}</strong>. Please check your inbox or spam folder.
+                </div>
                 <div>
                   <label className="text-gray-300 block mb-1">Enter 6-Digit Verification Code</label>
                   <input
