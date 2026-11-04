@@ -31,6 +31,11 @@ export default function Feed({ user, onNavigate }) {
   const [selectedStory, setSelectedStory] = useState(null)
   const [storyTimer, setStoryTimer] = useState(0)
   const [bookmarkedPosts, setBookmarkedPosts] = useState([])
+  const [showStoryModal, setShowStoryModal] = useState(false)
+  const [pendingStoryMedia, setPendingStoryMedia] = useState(null)
+  const [storyCaption, setStoryCaption] = useState('')
+  const [storyBgColor, setStoryBgColor] = useState('from-indigo-600 to-purple-600')
+  const [storyType, setStoryType] = useState('media') // 'media' | 'text'
 
   const fileInputRef = useRef(null)
   const storyFileInputRef = useRef(null)
@@ -616,6 +621,153 @@ export default function Feed({ user, onNavigate }) {
             })
         )}
       </div>
+
+      {/* Interactive Story Creator Modal (Caption, Photo, Text-Story, Gradients) */}
+      {showStoryModal && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
+          <div className="bg-[#12131C] border border-gray-800 rounded-3xl p-6 w-full max-w-md shadow-2xl space-y-4">
+            <div className="flex items-center justify-between border-b border-gray-800 pb-3">
+              <h3 className="text-base font-bold text-white flex items-center gap-2">
+                <span>Create Campus Story</span>
+              </h3>
+              <button
+                onClick={() => {
+                  setShowStoryModal(false)
+                  setPendingStoryMedia(null)
+                  setStoryCaption('')
+                }}
+                className="text-gray-400 hover:text-white"
+              >
+                <FiX size={18} />
+              </button>
+            </div>
+
+            {/* Toggle Mode: Photo vs Text Story */}
+            <div className="flex rounded-xl bg-gray-900/80 p-1 border border-gray-800 text-xs font-semibold">
+              <button
+                type="button"
+                onClick={() => setStoryType('media')}
+                className={`flex-1 py-1.5 rounded-lg transition ${storyType === 'media' ? 'bg-indigo-600 text-white shadow' : 'text-gray-400 hover:text-white'}`}
+              >
+                Photo / Media Story
+              </button>
+              <button
+                type="button"
+                onClick={() => setStoryType('text')}
+                className={`flex-1 py-1.5 rounded-lg transition ${storyType === 'text' ? 'bg-indigo-600 text-white shadow' : 'text-gray-400 hover:text-white'}`}
+              >
+                Text / Status Story
+              </button>
+            </div>
+
+            {/* Story Preview Box */}
+            <div className={`w-full h-64 rounded-2xl border border-gray-800 relative overflow-hidden flex flex-col justify-between p-4 bg-gradient-to-tr ${storyBgColor}`}>
+              <div className="flex items-center gap-2 z-10">
+                <div className="w-7 h-7 rounded-full bg-white/20 flex items-center justify-center text-xs font-bold text-white backdrop-blur">
+                  {user?.name?.charAt(0) || 'U'}
+                </div>
+                <span className="text-xs font-bold text-white drop-shadow">{user?.name || 'You'}</span>
+              </div>
+
+              {storyType === 'media' && pendingStoryMedia ? (
+                <div className="absolute inset-0">
+                  <img src={pendingStoryMedia} alt="Story" className="w-full h-full object-cover" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-black/20" />
+                </div>
+              ) : null}
+
+              <div className="z-10 text-center my-auto px-2">
+                <p className="text-base font-bold text-white drop-shadow-md leading-snug">
+                  {storyCaption || (storyType === 'text' ? 'Type your thought, announcement or tweet-style story...' : 'Caption will appear here...')}
+                </p>
+              </div>
+
+              {storyType === 'media' && !pendingStoryMedia && (
+                <div className="z-10 flex flex-col items-center justify-center gap-2 my-auto">
+                  <button
+                    type="button"
+                    onClick={() => storyFileInputRef.current?.click()}
+                    className="bg-white/20 hover:bg-white/30 text-white font-bold text-xs px-4 py-2 rounded-xl backdrop-blur transition border border-white/20 shadow"
+                  >
+                    Select Photo from Device
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {/* Caption Input */}
+            <div>
+              <label className="text-[11px] font-semibold text-gray-400 block mb-1">
+                Story Caption / Message
+              </label>
+              <input
+                type="text"
+                value={storyCaption}
+                onChange={e => setStoryCaption(e.target.value)}
+                placeholder="Add a caption, quote, or campus update..."
+                className="w-full bg-[#1A1C29] border border-gray-700/80 rounded-xl px-3.5 py-2 text-white text-xs outline-none focus:border-indigo-500"
+              />
+            </div>
+
+            {/* Background Theme Selector */}
+            <div>
+              <label className="text-[11px] font-semibold text-gray-400 block mb-1.5">
+                Story Color Theme
+              </label>
+              <div className="flex items-center gap-2">
+                {[
+                  'from-indigo-600 to-purple-600',
+                  'from-rose-500 via-pink-500 to-amber-500',
+                  'from-emerald-500 to-teal-700',
+                  'from-cyan-500 to-blue-600',
+                  'from-gray-900 to-black'
+                ].map((color, i) => (
+                  <button
+                    key={i}
+                    type="button"
+                    onClick={() => setStoryBgColor(color)}
+                    className={`w-7 h-7 rounded-full bg-gradient-to-tr ${color} border-2 transition ${storyBgColor === color ? 'border-white scale-110' : 'border-transparent opacity-70 hover:opacity-100'}`}
+                  />
+                ))}
+              </div>
+            </div>
+
+            {/* Modal Actions */}
+            <div className="flex justify-between items-center pt-2">
+              {storyType === 'media' && (
+                <button
+                  type="button"
+                  onClick={() => storyFileInputRef.current?.click()}
+                  className="text-xs text-indigo-400 hover:text-indigo-300 font-semibold"
+                >
+                  {pendingStoryMedia ? 'Change Photo' : 'Upload Photo'}
+                </button>
+              )}
+              <div className="flex gap-2 ml-auto">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowStoryModal(false)
+                    setPendingStoryMedia(null)
+                    setStoryCaption('')
+                  }}
+                  className="px-4 py-2 rounded-xl bg-gray-800 text-gray-300 hover:text-white text-xs font-semibold"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={handlePublishCustomStory}
+                  disabled={storyType === 'media' && !pendingStoryMedia && !storyCaption.trim()}
+                  className="px-5 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 disabled:opacity-50 text-white font-bold text-xs shadow-lg shadow-indigo-600/30 transition"
+                >
+                  Share Story
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Real Full-Screen Story Viewer Modal */}
       {selectedStory && (

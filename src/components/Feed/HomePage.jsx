@@ -30,12 +30,21 @@ import JobsPage from '../Jobs/JobsPage'
 import MessagesPage from '../Messages/MessagesPage'
 import InterviewPage from '../Interview/InterviewPage'
 import SearchBar from '../Search/SearchBar'
+import ProjectsPage from '../Projects/ProjectsPage'
+import EventsPage from '../Events/EventsPage'
+import LeaderboardPage from '../Leaderboard/LeaderboardPage'
 
 export default function HomePage({ user, onLogout }) {
   const [activeTab, setActiveTab] = useState('home')
   const [isDarkMode, setIsDarkMode] = useState(true)
   const [realPeople, setRealPeople] = useState([])
   const [connectedUsers, setConnectedUsers] = useState([])
+  const [showNotifications, setShowNotifications] = useState(false)
+  const [notifications, setNotifications] = useState([
+    { id: 'n1', text: 'Welcome to VISTARA! Complete your profile for 2026 placements.', time: 'Just now', unread: true },
+    { id: 'n2', text: 'KMEC CSE Annual Hackathon registration is live.', time: '1h ago', unread: true },
+    { id: 'n3', text: 'Recruiters are actively viewing candidate resumes.', time: '2h ago', unread: false }
+  ])
 
   const navItems = [
     { id: 'home', label: 'Home Feed', icon: FiHome },
