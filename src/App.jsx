@@ -35,15 +35,15 @@ function App() {
         />
         <Route
           path="/login"
-          element={user ? <Navigate to="/home" replace /> : <LandingPage onLogin={handleLogin} />}
+          element={user ? <Navigate to="/home" replace /> : <LoginPage onLogin={handleLogin} />}
         />
         <Route
           path="/register"
-          element={user ? <Navigate to="/home" replace /> : <LandingPage onLogin={handleLogin} />}
+          element={user ? <Navigate to="/home" replace /> : <RegisterPage onLogin={handleLogin} />}
         />
         <Route
           path="/home"
-          element={user ? <HomePage user={user} onLogout={handleLogout} /> : <Navigate to="/" replace />}
+          element={user ? <HomePage user={user} onLogout={handleLogout} /> : <Navigate to="/login" replace />}
         />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

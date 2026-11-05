@@ -318,7 +318,7 @@ export default function Feed({ user, onNavigate }) {
         <div className="flex items-start gap-3">
           <div className="w-11 h-11 rounded-full overflow-hidden bg-gradient-to-tr from-indigo-500 to-purple-600 flex items-center justify-center text-white font-bold flex-shrink-0 border border-indigo-500/30">
             {user?.profilePicture ? (
-              <img src={user.profilePicture} alt="Avatar" className="w-full h-full object-cover" />
+              <img src={user?.profilePicture || "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=150&q=80"} alt="Avatar" className="w-full h-full object-cover" />
             ) : (
               user?.name?.charAt(0).toUpperCase() || 'U'
             )}

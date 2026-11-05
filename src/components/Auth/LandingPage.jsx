@@ -520,6 +520,16 @@ export default function LandingPage({ onLogin }) {
             </button>
           </div>
 
+          <div className="pt-2">
+            <a
+              href="/login"
+              className="w-full flex items-center justify-center gap-2 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-bold text-xs py-3 px-4 rounded-2xl shadow-lg shadow-indigo-500/20 transition transform active:scale-95 text-center"
+            >
+              <span>🔑 Already Registered? Sign In / Login Page</span>
+              <FiArrowRight size={14} />
+            </a>
+          </div>
+
           <div className="relative flex items-center justify-center">
             <div className="border-t border-gray-800 w-full" />
             <span className="bg-gray-900 px-3 text-[10px] text-gray-500 font-bold uppercase absolute">OR</span>
